@@ -1,4 +1,4 @@
-const CACHE_NAME = "mahanth-site-v1";
+const CACHE_NAME = "mahanth-site-v2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -10,12 +10,22 @@ const ASSETS = [
   "./highway.html",
   "./signals.html",
   "./style.css",
-  "./manifest.json"
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      for (const asset of ASSETS) {
+        try {
+          await cache.add(asset);
+        } catch (err) {
+          // Skip any single asset that fails to cache so install still succeeds
+        }
+      }
+    })
   );
   self.skipWaiting();
 });
