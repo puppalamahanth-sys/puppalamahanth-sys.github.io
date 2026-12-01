@@ -1,87 +1,102 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Mahanth's website: a first-year ECE student learning to build things on the web.">
-<title>Mahanth | Home</title>
-<link rel="stylesheet" href="style.css">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#6d28d9">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Mahanth's portfolio: ECE student building interactive web tools, signal visualizers, and browser apps.">
+  <meta name="color-scheme" content="light dark">
+  <title>Mahanth | Engineering & Web Portfolio</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4f46e5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#6366f1" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
 
 <nav class="navbar">
   <a class="brand" href="index.html">Mahanth</a>
   <div class="nav-links">
-    <a href="index.html" class="active">Home</a>
+    <a href="index.html" class="active" aria-current="page">Home</a>
     <a href="about.html">About</a>
-    <a href="game.html">Game</a>
-    <a href="rps.html">RPS</a>
+    <a href="signals.html">Signals</a>
     <a href="calc.html">Calculator</a>
     <a href="todo.html">To-Do</a>
+    <a href="game.html">Game</a>
+    <a href="rps.html">RPS</a>
     <a href="highway.html">Highway</a>
-    <a href="signals.html">Signals</a>
-     </div>
+  </div>
 </nav>
 
 <main class="wide">
   <section class="card">
-    <div class="avatar">👨‍💻</div>
+    <div class="avatar" aria-hidden="true">👨‍💻</div>
     <h1>Hi, I'm Mahanth</h1>
-    <p>First-year ECE student learning to build things on the web, on my way to becoming an AI engineer.</p>
+    <p>Diploma in Electronics &amp; Communication Engineering (ECE) student building clean web tools, interactive signal simulators, and browser apps on my path toward AI engineering.</p>
     <div class="tags">
-      <span class="tag">HTML</span>
-      <span class="tag">CSS</span>
+      <span class="tag">ECE Student</span>
+      <span class="tag">HTML &amp; CSS</span>
       <span class="tag">JavaScript</span>
-      <span class="tag">Learning AI</span>
+      <span class="tag">Web Audio &amp; Canvas</span>
+      <span class="tag">PWA</span>
     </div>
     <div class="btn-row">
-      <a class="btn" href="#projects">See my projects</a>
-      <a class="btn btn-outline" href="about.html">About me</a>
+      <a class="btn" href="#tools">Explore Projects</a>
+      <a class="btn btn-outline" href="about.html">About Me</a>
     </div>
   </section>
 
-  <h2 class="section-title" id="projects">My Projects</h2>
+  <h2 class="section-title" id="tools">Engineering &amp; Productivity Tools</h2>
   <div class="projects">
-    <a class="project" href="game.html">
-      <div class="icon">🎯</div>
-      <h3>Guess the Number</h3>
-      <p>Find my secret number from 1 to 100 in as few tries as you can.</p>
-    </a>
-    <a class="project" href="rps.html">
-      <div class="icon">✊</div>
-      <h3>Rock Paper Scissors</h3>
-      <p>Play against the computer and keep score.</p>
+    <a class="project" href="signals.html">
+      <div class="icon" aria-hidden="true">📡</div>
+      <h3>Signal Visualizer</h3>
+      <p>Interactive sine, square, triangle, and noise waveform plotter with live Web Audio synthesis.</p>
     </a>
     <a class="project" href="calc.html">
-      <div class="icon">🧮</div>
+      <div class="icon" aria-hidden="true">🧮</div>
       <h3>Calculator</h3>
-      <p>A full keypad calculator that works with your keyboard too.</p>
+      <p>Responsive keypad calculator with full physical keyboard input support.</p>
     </a>
     <a class="project" href="todo.html">
-      <div class="icon">📝</div>
-      <h3>To-Do List</h3>
-      <p>Add tasks and tick them off. They stay saved after refresh.</p>
+      <div class="icon" aria-hidden="true">📝</div>
+      <h3>Task Manager</h3>
+      <p>Lightweight to-do tracker with persistent browser storage across sessions.</p>
     </a>
-        <a class="project" href="highway.html">
-      <div class="icon">🏎️</div>
+  </div>
+
+  <h2 class="section-title">Interactive Games</h2>
+  <div class="projects">
+    <a class="project" href="highway.html">
+      <div class="icon" aria-hidden="true">🏎️</div>
       <h3>Highway Dash</h3>
-      <p>Dodge traffic, collect coins, and beat your best distance.</p>
-        </a>
-     </div>
+      <p>Endless arcade traffic dodger with synthesized sound effects and distance tracking.</p>
+    </a>
+    <a class="project" href="game.html">
+      <div class="icon" aria-hidden="true">🎯</div>
+      <h3>Guess the Number</h3>
+      <p>Logic guessing challenge from 1 to 100 with saved personal best scores.</p>
+    </a>
+    <a class="project" href="rps.html">
+      <div class="icon" aria-hidden="true">✊</div>
+      <h3>Rock Paper Scissors</h3>
+      <p>Quick match against the CPU with live win, loss, and tie statistics.</p>
+    </a>
+  </div>
 </main>
 
 <footer class="footer">© 2026 Mahanth · Built with HTML, CSS &amp; JavaScript</footer>
+
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker.register("./sw.js").catch((err) => {
+        console.warn("Service worker registration failed:", err);
+      });
     });
   }
 </script>
-  
-  
+
 </body>
 </html>
