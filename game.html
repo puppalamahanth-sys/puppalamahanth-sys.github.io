@@ -1,10 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Guess the Number | Mahanth</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Guess the Number game by Mahanth with saved best score.">
+  <meta name="color-scheme" content="light dark">
+  <title>Guess the Number | Mahanth</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4f46e5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#6366f1" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
 
@@ -13,25 +20,30 @@
   <div class="nav-links">
     <a href="index.html">Home</a>
     <a href="about.html">About</a>
-    <a href="game.html" class="active">Game</a>
-    <a href="rps.html">RPS</a>
+    <a href="signals.html">Signals</a>
     <a href="calc.html">Calculator</a>
     <a href="todo.html">To-Do</a>
+    <a href="game.html" class="active" aria-current="page">Game</a>
+    <a href="rps.html">RPS</a>
     <a href="highway.html">Highway</a>
-    <a href="signals.html">Signals</a>
-      </div>
+  </div>
 </nav>
 
 <main>
   <section class="card">
-    <h1>🎯 Guess the Number</h1>
+    <h1><span aria-hidden="true">🎯</span> Guess the Number</h1>
     <p>I'm thinking of a number from 1 to 100. Can you find it?</p>
-    <input id="guess" type="number" min="1" max="100" inputmode="numeric" placeholder="Your guess">
+
+    <label for="guess" class="sr-only">Your guess from 1 to 100</label>
+    <input id="guess" type="number" min="1" max="100" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="Your guess (1–100)" autocomplete="off">
+
     <div class="btn-row">
-      <button id="guessBtn" onclick="check()">Guess</button>
-      <button class="secondary" onclick="newGame()">New game</button>
+      <button type="button" id="guessBtn">Guess</button>
+      <button type="button" class="secondary" id="newGameBtn">New game</button>
     </div>
-    <p class="result" id="result"></p>
+
+    <p class="result" id="result" role="status" aria-live="polite"></p>
+
     <div class="stats">
       <div class="stat"><strong id="tries">0</strong><span>Tries</span></div>
       <div class="stat"><strong id="best">–</strong><span>Best score</span></div>
@@ -42,77 +54,177 @@
 <footer class="footer">© 2026 Mahanth · Built with HTML, CSS &amp; JavaScript</footer>
 
 <script>
-const input = document.getElementById("guess");
-const result = document.getElementById("result");
-const guessBtn = document.getElementById("guessBtn");
+  (() => {
+    const STORAGE_KEY = "mahanth_guess_best_v1";
+    const LEGACY_KEY = "bestScore";
+    const MIN_GUESS = 1;
+    const MAX_GUESS = 100;
 
-let secret, tries, gameOver;
-let best = Number(localStorage.getItem("bestScore")) || null;
+    const input = document.getElementById("guess");
+    const result = document.getElementById("result");
+    const guessBtn = document.getElementById("guessBtn");
+    const newGameBtn = document.getElementById("newGameBtn");
+    const triesEl = document.getElementById("tries");
+    const bestEl = document.getElementById("best");
 
-function newGame() {
-  secret = Math.floor(Math.random() * 100) + 1;
-  tries = 0;
-  gameOver = false;
-  input.value = "";
-  input.disabled = false;
-  guessBtn.disabled = false;
-  showResult("Make your first guess!", "");
-  updateStats();
-}
+    let secret = 0;
+    let tries = 0;
+    let gameOver = false;
+    let best = loadBest();
 
-function check() {
-  if (gameOver) return;
-
-  const g = parseInt(input.value, 10);
-  if (isNaN(g) || g < 1 || g > 100) {
-    showResult("Enter a whole number from 1 to 100.", "lose");
-    return;
-  }
-
-  tries++;
-
-  if (g === secret) {
-    gameOver = true;
-    input.disabled = true;
-    guessBtn.disabled = true;
-
-    let msg;
-    if (tries === 1) msg = "First try! Incredible! 🤯";
-    else if (tries <= 5) msg = "Amazing! You got it in " + tries + " tries! 🎉";
-    else msg = "Correct! You got it in " + tries + " tries.";
-
-    if (best === null || tries < best) {
-      best = tries;
-      localStorage.setItem("bestScore", best);
-      msg += " New best!";
+    // ---------- Storage ----------
+    function loadBest() {
+      let raw = null;
+      try {
+        raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === null) {
+          // One-time legacy migration
+          const legacy = localStorage.getItem(LEGACY_KEY);
+          if (legacy !== null) {
+            raw = legacy;
+            localStorage.setItem(STORAGE_KEY, legacy);
+            localStorage.removeItem(LEGACY_KEY);
+          }
+        }
+      } catch {
+        return null;
+      }
+      if (raw === null) return null;
+      const parsed = Number.parseInt(raw, 10);
+      return Number.isInteger(parsed) && parsed >= 1 && parsed <= MAX_GUESS
+        ? parsed
+        : null;
     }
-    showResult(msg, "win");
-  } else if (g < secret) {
-    showResult(g + " is too low. Go higher ⬆️", "");
-  } else {
-    showResult(g + " is too high. Go lower ⬇️", "");
-  }
 
-  input.value = "";
-  updateStats();
-}
+    function saveBest(value) {
+      try {
+        localStorage.setItem(STORAGE_KEY, String(value));
+      } catch (err) {
+        console.warn("Could not save best score:", err);
+      }
+    }
 
-function showResult(text, type) {
-  result.textContent = text;
-  result.className = "result " + type;
-}
+    // ---------- UI ----------
+    function setResult(text, type) {
+      result.textContent = text;
+      result.classList.toggle("win", type === "win");
+      result.classList.toggle("lose", type === "lose");
+    }
 
-function updateStats() {
-  document.getElementById("tries").textContent = tries;
-  document.getElementById("best").textContent = best === null ? "–" : best;
-}
+    function updateStats() {
+      triesEl.textContent = String(tries);
+      bestEl.textContent = best === null ? "–" : String(best);
+    }
 
-// Press Enter to guess
-input.addEventListener("keydown", function (e) {
-  if (e.key === "Enter") check();
-});
+    function setInputValid(valid) {
+      input.setAttribute("aria-invalid", valid ? "false" : "true");
+    }
 
-newGame();
+    function newGame() {
+      secret = Math.floor(Math.random() * (MAX_GUESS - MIN_GUESS + 1)) + MIN_GUESS;
+      tries = 0;
+      gameOver = false;
+      input.value = "";
+      input.disabled = false;
+      guessBtn.disabled = false;
+      setInputValid(true);
+      setResult("Make your first guess!", "");
+      updateStats();
+      input.focus();
+    }
+
+    // ---------- Gameplay ----------
+    function check() {
+      if (gameOver) return;
+
+      const raw = input.value.trim();
+      // Reject empty, decimals, negatives, and scientific notation.
+      if (!/^\d+$/.test(raw)) {
+        setInputValid(false);
+        setResult(`Enter a whole number from ${MIN_GUESS} to ${MAX_GUESS}.`, "lose");
+        input.focus();
+        return;
+      }
+
+      const g = Number.parseInt(raw, 10);
+      if (g < MIN_GUESS || g > MAX_GUESS) {
+        setInputValid(false);
+        setResult(`Enter a whole number from ${MIN_GUESS} to ${MAX_GUESS}.`, "lose");
+        input.focus();
+        return;
+      }
+
+      setInputValid(true);
+      tries++;
+
+      if (g === secret) {
+        gameOver = true;
+        input.disabled = true;
+        guessBtn.disabled = true;
+
+        const messages = {
+          1: "First try! Incredible! 🤯",
+        };
+        let msg =
+          messages[tries] ||
+          (tries <= 5
+            ? `Amazing! You got it in ${tries} tries! 🎉`
+            : `Correct! You got it in ${tries} tries.`);
+
+        if (best === null || tries < best) {
+          best = tries;
+          saveBest(best);
+          msg += " New best! 🏆";
+        }
+
+        setResult(msg, "win");
+        newGameBtn.focus();
+      } else {
+        const diff = Math.abs(g - secret);
+        const direction = g < secret ? "too low. Go higher ⬆️" : "too high. Go lower ⬇️";
+        // Friendly nudge: within 5 counts as "very close"
+        const closeness = diff <= 5 ? " (very close!)" : diff <= 15 ? " (getting warmer)" : "";
+        setResult(`${g} is ${direction}${closeness}`, "");
+        input.value = "";
+        input.focus();
+      }
+
+      updateStats();
+    }
+
+    // ---------- Events ----------
+    guessBtn.addEventListener("click", check);
+    newGameBtn.addEventListener("click", newGame);
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        check();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        newGame();
+      }
+    });
+
+    // Allow Escape anywhere on the page to restart (convenience)
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.activeElement !== input) {
+        e.preventDefault();
+        newGame();
+      }
+    });
+
+    // ---------- Boot ----------
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.warn("Service worker registration failed:", err);
+        });
+      });
+    }
+
+    newGame();
+  })();
 </script>
 
 </body>
