@@ -1,7 +1,8 @@
-// Bump this version whenever you change ASSETS or any file in the list.
+// Bump this version whenever you change ASSETS or any cached file.
 // Old caches are automatically deleted on activate.
-const CACHE_NAME = "mahanth-site-v4";
+const CACHE_NAME = "mahanth-site-v5";
 const OFFLINE_URL = "./offline.html";
+const TIMEOUT_MS = 3500;
 
 const ASSETS = [
   "./",
@@ -25,22 +26,18 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      // Fetch fresh copies (cache: "reload") and tolerate individual failures
       await Promise.allSettled(
-        ASSETS.map((asset) =>
-          fetch(asset, { cache: "reload" })
-            .then((response) => {
-              if (response.ok && response.type === "basic") {
-                return cache.put(asset, response);
-              }
-              // Skip non-200 / opaque responses instead of throwing
-            })
-            .catch(() => {
-              /* skip asset that failed */
-            })
-        )
+        ASSETS.map(async (asset) => {
+          try {
+            const response = await fetch(asset, { cache: "reload" });
+            if (response.ok && response.type === "basic") {
+              await cache.put(asset, response);
+            }
+          } catch {
+            // Skip individual asset failure during install
+          }
+        })
       );
-      // Activate this SW immediately (inside waitUntil so it's deterministic)
       await self.skipWaiting();
     })()
   );
@@ -52,7 +49,9 @@ self.addEventListener("activate", (event) => {
     (async () => {
       const keys = await caches.keys();
       await Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys
+          .filter((key) => key !== CACHE_NAME && key.startsWith("mahanth-site-"))
+          .map((key) => caches.delete(key))
       );
       await self.clients.claim();
     })()
@@ -60,55 +59,46 @@ self.addEventListener("activate", (event) => {
 });
 
 // ---------- Helpers ----------
-const TIMEOUT_MS = 3500;
-
 function fetchWithTimeout(request, timeout = TIMEOUT_MS) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("network timeout")), timeout);
-    fetch(request)
-      .then((res) => {
-        clearTimeout(timer);
-        resolve(res);
-      })
-      .catch((err) => {
-        clearTimeout(timer);
-        reject(err);
-      });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+
+  return fetch(request, { signal: controller.signal }).finally(() => {
+    clearTimeout(timer);
   });
 }
 
-// Return a guaranteed Response, never undefined
+function shouldCache(response) {
+  return Boolean(response && response.ok && response.type === "basic");
+}
+
 async function cacheFallback(request) {
-  const cached = await caches.match(request);
+  const cached = await caches.match(request, { ignoreSearch: true });
   if (cached) return cached;
 
-  // Navigation fallback: serve the offline page (or index.html if missing)
   if (request.mode === "navigate") {
-    const offline = await caches.match(OFFLINE_URL);
+    const offline = await caches.match(OFFLINE_URL, { ignoreSearch: true });
     if (offline) return offline;
-    const index = await caches.match("./index.html");
+
+    const index = await caches.match("./index.html", { ignoreSearch: true });
     if (index) return index;
   }
 
-  // Last resort: a tiny synthetic 503 so respondWith never gets undefined
   return new Response("Offline", {
     status: 503,
     statusText: "Offline",
-    headers: { "Content-Type": "text/plain" }
+    headers: { "Content-Type": "text/plain; charset=utf-8" }
   });
 }
 
 // ---------- Fetch ----------
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-
-  // Only handle GET; let the browser handle everything else
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // don't touch cross-origin
+  if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML and CSS (so updates appear immediately)
   const isHTML =
     request.mode === "navigate" ||
     url.pathname.endsWith(".html") ||
@@ -120,14 +110,14 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         try {
           const response = await fetchWithTimeout(request);
-          // Only cache successful, non-redirected basic responses
-          if (response && response.ok && response.type === "basic" && !response.redirected) {
+          if (shouldCache(response)) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {})
+            );
           }
           return response;
         } catch {
-          // Network failed or timed out → fall back to cache / offline page
           return cacheFallback(request);
         }
       })()
@@ -135,16 +125,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for icons, manifest, and other static assets
   event.respondWith(
     (async () => {
-      const cached = await caches.match(request);
+      const cached = await caches.match(request, { ignoreSearch: true });
       if (cached) return cached;
+
       try {
         const response = await fetch(request);
-        if (response && response.ok && response.type === "basic" && !response.redirected) {
+        if (shouldCache(response)) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {})
+          );
         }
         return response;
       } catch {
