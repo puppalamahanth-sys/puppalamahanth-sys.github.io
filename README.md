@@ -2,25 +2,18 @@
 
 **Live site:** [https://puppalamahanth-sys.github.io](https://puppalamahanth-sys.github.io)
 
-Built by **Mahanth**, a first-year ECE student learning to become an AI engineer. Made with plain HTML, CSS, and JavaScript—no frameworks.
+![Made with JavaScript](https://img.shields.io/badge/Made%20with-JavaScript-yellow?logo=javascript&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-installable-4f46e5?logo=pwa&logoColor=white)
+![No frameworks](https://img.shields.io/badge/No%20frameworks-vanilla%20JS-informational)
 
-## Pages
+Built by **Mahanth**, an Electronics and Communication Engineering (ECE) student building clean web tools, signal visualizers, and browser apps on the path toward AI engineering. Made with plain HTML, CSS, and JavaScript — no frameworks.
 
-| Page | What it does |
-| :--- | :--- |
-| `index.html` | Home page with intro and project cards |
-| `about.html` | About me and what I'm learning |
-| `game.html` | Guess the Number, with a saved best score |
-| `rps.html` | Rock Paper Scissors with a scoreboard |
-| `calc.html` | Keypad calculator with keyboard support |
-| `todo.html` | To-do list saved in the browser |
-| `highway.html` | Endless arcade highway racer with sound effects |
-| `signals.html` | Signal Visualizer — Interactive sine, square, triangle, and noisy wave plotter |
-| `style.css` | One shared stylesheet for every page |
+---
 
-## Features
-* Responsive layout for phones and computers
-* Automatic dark mode (`prefers-color-scheme`)
-* Tasks and high scores saved with `localStorage`
-* Input validation so the apps never break on bad input
-  
+## 📸 Preview
+
+> Replace this section with a screenshot or GIF of the homepage.
+> Example:
+>
+> ```markdown
+> ![Homepage screenshot](screenshots/home.png)
