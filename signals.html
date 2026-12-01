@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Signal Visualizer | Mahanth</title>
+  <title>Signal Visualizer &amp; Synth | Mahanth</title>
   <link rel="stylesheet" href="style.css">
   <style>
     .panel {
@@ -15,7 +15,7 @@
     }
     canvas.wave-canvas {
       width: 100%;
-      height: 220px;
+      height: 230px;
       display: block;
       border-radius: 12px;
       background: #0f172a;
@@ -25,6 +25,11 @@
       grid-template-columns: 1fr;
       gap: 12px;
       margin-top: 14px;
+    }
+    @media (min-width: 640px) {
+      .controls-grid {
+        grid-template-columns: 1fr 1fr;
+      }
     }
     .control-row {
       display: flex;
@@ -64,8 +69,13 @@
       gap: 8px;
       margin-top: 12px;
       font-size: 13px;
-      opacity: 0.9;
+      opacity: 0.92;
       flex-wrap: wrap;
+    }
+    .audio-note {
+      margin-top: 10px;
+      font-size: 12px;
+      opacity: 0.78;
     }
   </style>
 </head>
@@ -86,28 +96,32 @@
 
   <main class="wide">
     <section class="panel">
-      <h1 style="margin-top: 0;">Signal & Wave Visualizer</h1>
-      <p style="margin-bottom: 12px;">Explore waveform shapes, frequency, amplitude, and sensor noise in real time.</p>
+      <h1 style="margin-top: 0;">Signal &amp; Wave Visualizer</h1>
+      <p style="margin-bottom: 12px;">Generate waveforms, inspect live signal metrics, and listen with Web Audio synthesis.</p>
 
       <canvas id="waveCanvas" class="wave-canvas"></canvas>
 
       <div class="stats">
         <span id="statType">Wave: Sine</span>
-        <span id="statFreq">Freq: 2.0 Hz</span>
-        <span id="statAmp">Amp: 1.0 V</span>
+        <span id="statFreq">Visual: 2.0 Hz</span>
+        <span id="statAudioFreq">Audio: 220 Hz</span>
+        <span id="statAmp">Amp: 1.0 V (Vpp: 2.0 V)</span>
+        <span id="statRms">RMS: 0.71 V</span>
       </div>
 
       <div class="wave-types" role="group" aria-label="Waveform type">
         <button type="button" class="chip-btn active" data-wave="sine">Sine</button>
         <button type="button" class="chip-btn" data-wave="square">Square</button>
         <button type="button" class="chip-btn" data-wave="triangle">Triangle</button>
+        <button type="button" class="chip-btn" data-wave="sawtooth">Sawtooth</button>
         <button type="button" class="chip-btn" data-wave="noisy">Sine + Noise</button>
+        <button type="button" class="chip-btn" data-wave="noise">White Noise</button>
       </div>
 
       <div class="controls-grid">
         <label class="control-row">
-          <span class="control-top"><span>Frequency</span><span id="freqVal">2.0 Hz</span></span>
-          <input id="freqSlider" type="range" min="0.5" max="8" step="0.5" value="2">
+          <span class="control-top"><span>Signal Frequency</span><span id="freqVal">2.0 Hz</span></span>
+          <input id="freqSlider" type="range" min="0.5" max="10" step="0.5" value="2">
         </label>
 
         <label class="control-row">
@@ -119,13 +133,35 @@
           <span class="control-top"><span>Noise Level</span><span id="noiseVal">0.15</span></span>
           <input id="noiseSlider" type="range" min="0" max="0.8" step="0.05" value="0.15">
         </label>
+
+        <label class="control-row">
+          <span class="control-top"><span>Phase Shift</span><span id="phaseVal">0°</span></span>
+          <input id="phaseSlider" type="range" min="0" max="360" step="15" value="0">
+        </label>
+
+        <label class="control-row">
+          <span class="control-top"><span>Audio Pitch Scale</span><span id="pitchVal">110 Hz (A2)</span></span>
+          <input id="pitchSlider" type="range" min="110" max="880" step="10" value="220">
+        </label>
+
+        <label class="control-row">
+          <span class="control-top"><span>Sound Volume</span><span id="volVal">25%</span></span>
+          <input id="volSlider" type="range" min="0" max="100" step="5" value="25">
+        </label>
       </div>
 
       <div class="presets">
-        <button type="button" class="chip-btn" id="presetClean">Clean Sine</button>
-        <button type="button" class="chip-btn" id="presetNoisy">Noisy Sensor</button>
+        <button type="button" class="chip-btn" id="toggleSound">🔊 Sound: Off</button>
         <button type="button" class="chip-btn" id="togglePlay">Pause</button>
+        <button type="button" class="chip-btn" id="presetClean">Clean Sine</button>
+        <button type="button" class="chip-btn" id="presetSquare">Square Tone</button>
+        <button type="button" class="chip-btn" id="presetNoisy">Noisy Sensor</button>
+        <button type="button" class="chip-btn" id="presetSweep">Sweep Pitch</button>
       </div>
+
+      <p class="audio-note" id="audioStatus">
+        Tip: Tap "Sound: Off" to enable Web Audio. Visual frequency controls wave cycles on the scope, while Audio Pitch Scale sets the audible tone (scaled slightly by signal frequency).
+      </p>
     </section>
   </main>
 
@@ -140,21 +176,40 @@
     const freqSlider = document.getElementById("freqSlider");
     const ampSlider = document.getElementById("ampSlider");
     const noiseSlider = document.getElementById("noiseSlider");
+    const phaseSlider = document.getElementById("phaseSlider");
+    const pitchSlider = document.getElementById("pitchSlider");
+    const volSlider = document.getElementById("volSlider");
 
     const freqVal = document.getElementById("freqVal");
     const ampVal = document.getElementById("ampVal");
     const noiseVal = document.getElementById("noiseVal");
+    const phaseVal = document.getElementById("phaseVal");
+    const pitchVal = document.getElementById("pitchVal");
+    const volVal = document.getElementById("volVal");
 
     const statType = document.getElementById("statType");
     const statFreq = document.getElementById("statFreq");
+    const statAudioFreq = document.getElementById("statAudioFreq");
     const statAmp = document.getElementById("statAmp");
+    const statRms = document.getElementById("statRms");
+    const audioStatus = document.getElementById("audioStatus");
 
     const waveButtons = document.querySelectorAll("[data-wave]");
     const togglePlayBtn = document.getElementById("togglePlay");
+    const toggleSoundBtn = document.getElementById("toggleSound");
 
     let waveType = "sine";
-    let phase = 0;
+    let animPhase = 0;
     let playing = true;
+    let sweeping = false;
+    let sweepDir = 1;
+
+    // Web Audio API state
+    let audioCtx = null;
+    let osc = null;
+    let noiseNode = null;
+    let masterGain = null;
+    let soundOn = false;
 
     function resizeCanvas() {
       const rect = canvas.getBoundingClientRect();
@@ -164,49 +219,162 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
+    function getPhaseRad() {
+      return (parseFloat(phaseSlider.value) * Math.PI) / 180;
+    }
+
+    function getEffectiveAudioFreq() {
+      const basePitch = parseFloat(pitchSlider.value);
+      const sigFreq = parseFloat(freqSlider.value);
+      // Slight modulation from signal frequency (0.5x to 1.45x) so changes feel alive
+      const factor = 0.75 + (sigFreq / 10) * 0.7;
+      return Math.round(basePitch * factor);
+    }
+
     function sampleWave(t, freq, amp, noise) {
-      const angle = 2 * Math.PI * freq * t + phase;
+      const angle = 2 * Math.PI * freq * t + animPhase + getPhaseRad();
       let y = 0;
+
       if (waveType === "sine" || waveType === "noisy") {
         y = Math.sin(angle);
       } else if (waveType === "square") {
         y = Math.sin(angle) >= 0 ? 1 : -1;
       } else if (waveType === "triangle") {
         y = (2 / Math.PI) * Math.asin(Math.sin(angle));
+      } else if (waveType === "sawtooth") {
+        const norm = (((angle / (2 * Math.PI)) % 1) + 1) % 1;
+        y = 2 * norm - 1;
+      } else if (waveType === "noise") {
+        y = 0;
       }
-      const activeNoise = waveType === "noisy" ? Math.max(noise, 0.25) : noise;
+
+      const activeNoise =
+        waveType === "noise"
+          ? Math.max(noise, 0.5)
+          : waveType === "noisy"
+          ? Math.max(noise, 0.25)
+          : noise;
+
       const jitter = activeNoise > 0 ? (Math.random() * 2 - 1) * activeNoise : 0;
       return (y + jitter) * amp;
+    }
+
+    function estimateRms(amp) {
+      if (waveType === "square") return amp;
+      if (waveType === "triangle") return amp / Math.sqrt(3);
+      if (waveType === "sawtooth") return amp / Math.sqrt(3);
+      if (waveType === "noise") return amp * 0.58;
+      return amp / Math.SQRT2;
+    }
+
+    function updateAudioEngine() {
+      if (!soundOn || !audioCtx || !masterGain) return;
+
+      const vol = (parseFloat(volSlider.value) / 100) * 0.25;
+      const ampScale = Math.min(1.5, parseFloat(ampSlider.value));
+      masterGain.gain.setTargetAtTime(vol * ampScale, audioCtx.currentTime, 0.02);
+
+      const audioFreq = getEffectiveAudioFreq();
+      if (osc) {
+        osc.frequency.setTargetAtTime(audioFreq, audioCtx.currentTime, 0.02);
+        if (waveType === "sine" || waveType === "noisy") {
+          osc.type = "sine";
+        } else if (waveType === "square") {
+          osc.type = "square";
+        } else if (waveType === "triangle") {
+          osc.type = "triangle";
+        } else if (waveType === "sawtooth") {
+          osc.type = "sawtooth";
+        } else {
+          osc.type = "sine";
+        }
+      }
+    }
+
+    function startAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0;
+        masterGain.connect(audioCtx.destination);
+
+        osc = audioCtx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = getEffectiveAudioFreq();
+        osc.connect(masterGain);
+        osc.start();
+      }
+
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      soundOn = true;
+      toggleSoundBtn.textContent = "🔊 Sound: On";
+      toggleSoundBtn.classList.add("active");
+      updateAudioEngine();
+      audioStatus.textContent = "Audio active: Web Audio synthesizer is running.";
+    }
+
+    function stopAudio() {
+      soundOn = false;
+      sweeping = false;
+      toggleSoundBtn.textContent = "🔊 Sound: Off";
+      toggleSoundBtn.classList.remove("active");
+      if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+      }
+      audioStatus.textContent = "Audio muted. Visual oscilloscope continues running.";
     }
 
     function updateLabels() {
       const f = parseFloat(freqSlider.value).toFixed(1);
       const a = parseFloat(ampSlider.value).toFixed(1);
       const n = parseFloat(noiseSlider.value).toFixed(2);
+      const p = parseInt(phaseSlider.value, 10);
+      const pitch = parseInt(pitchSlider.value, 10);
+      const vol = parseInt(volSlider.value, 10);
+      const effAudioFreq = getEffectiveAudioFreq();
+
       freqVal.textContent = `${f} Hz`;
       ampVal.textContent = `${a} V`;
       noiseVal.textContent = n;
+      phaseVal.textContent = `${p}°`;
+      pitchVal.textContent = `${pitch} Hz`;
+      volVal.textContent = `${vol}%`;
 
       const names = {
         sine: "Sine",
         square: "Square",
         triangle: "Triangle",
-        noisy: "Sine + Noise"
+        sawtooth: "Sawtooth",
+        noisy: "Sine + Noise",
+        noise: "White Noise"
       };
+
+      const vpp = (parseFloat(ampSlider.value) * 2).toFixed(1);
+      const rms = estimateRms(parseFloat(ampSlider.value)).toFixed(2);
+
       statType.textContent = `Wave: ${names[waveType]}`;
-      statFreq.textContent = `Freq: ${f} Hz`;
-      statAmp.textContent = `Amp: ${a} V`;
+      statFreq.textContent = `Visual: ${f} Hz`;
+      statAudioFreq.textContent = `Audio: ${effAudioFreq} Hz`;
+      statAmp.textContent = `Amp: ${a} V (Vpp: ${vpp} V)`;
+      statRms.textContent = `RMS: ${rms} V`;
+
+      updateAudioEngine();
     }
 
     function draw() {
       const width = canvas.clientWidth || 440;
-      const height = canvas.clientHeight || 220;
+      const height = canvas.clientHeight || 230;
       const midY = height / 2;
       const scaleY = (height * 0.36) / 2.0;
 
       ctx.clearRect(0, 0, width, height);
 
-      // Center axis & subtle grid
+      // Grid & center line
       ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
       ctx.lineWidth = 1;
       for (let x = 0; x <= width; x += 40) {
@@ -220,7 +388,19 @@
       ctx.lineTo(width, midY);
       ctx.stroke();
 
-      // Waveform
+      if (sweeping) {
+        let currentPitch = parseInt(pitchSlider.value, 10) + sweepDir * 5;
+        if (currentPitch >= 880) {
+          currentPitch = 880;
+          sweepDir = -1;
+        } else if (currentPitch <= 110) {
+          currentPitch = 110;
+          sweepDir = 1;
+        }
+        pitchSlider.value = String(currentPitch);
+        updateLabels();
+      }
+
       const freq = parseFloat(freqSlider.value);
       const amp = parseFloat(ampSlider.value);
       const noise = parseFloat(noiseSlider.value);
@@ -239,45 +419,78 @@
       ctx.stroke();
 
       if (playing) {
-        phase -= 0.04;
+        animPhase -= 0.04;
       }
       requestAnimationFrame(draw);
     }
 
+    function setWave(type) {
+      waveType = type;
+      waveButtons.forEach((b) => b.classList.toggle("active", b.dataset.wave === type));
+      updateLabels();
+    }
+
     waveButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
-        waveButtons.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        waveType = btn.dataset.wave;
-        updateLabels();
+        setWave(btn.dataset.wave);
       });
     });
 
-    [freqSlider, ampSlider, noiseSlider].forEach((input) => {
+    [freqSlider, ampSlider, noiseSlider, phaseSlider, pitchSlider, volSlider].forEach((input) => {
       input.addEventListener("input", updateLabels);
     });
 
-    document.getElementById("presetClean").addEventListener("click", () => {
-      waveType = "sine";
-      waveButtons.forEach((b) => b.classList.toggle("active", b.dataset.wave === "sine"));
-      freqSlider.value = "2.0";
-      ampSlider.value = "1.0";
-      noiseSlider.value = "0.00";
-      updateLabels();
-    });
-
-    document.getElementById("presetNoisy").addEventListener("click", () => {
-      waveType = "noisy";
-      waveButtons.forEach((b) => b.classList.toggle("active", b.dataset.wave === "noisy"));
-      freqSlider.value = "3.0";
-      ampSlider.value = "1.2";
-      noiseSlider.value = "0.45";
-      updateLabels();
+    toggleSoundBtn.addEventListener("click", () => {
+      if (soundOn) stopAudio();
+      else startAudio();
     });
 
     togglePlayBtn.addEventListener("click", () => {
       playing = !playing;
       togglePlayBtn.textContent = playing ? "Pause" : "Play";
+    });
+
+    document.getElementById("presetClean").addEventListener("click", () => {
+      sweeping = false;
+      setWave("sine");
+      freqSlider.value = "2.0";
+      ampSlider.value = "1.0";
+      noiseSlider.value = "0.00";
+      phaseSlider.value = "0";
+      pitchSlider.value = "220";
+      updateLabels();
+    });
+
+    document.getElementById("presetSquare").addEventListener("click", () => {
+      sweeping = false;
+      setWave("square");
+      freqSlider.value = "3.0";
+      ampSlider.value = "1.2";
+      noiseSlider.value = "0.00";
+      phaseSlider.value = "0";
+      pitchSlider.value = "330";
+      updateLabels();
+    });
+
+    document.getElementById("presetNoisy").addEventListener("click", () => {
+      sweeping = false;
+      setWave("noisy");
+      freqSlider.value = "3.0";
+      ampSlider.value = "1.2";
+      noiseSlider.value = "0.45";
+      phaseSlider.value = "0";
+      pitchSlider.value = "220";
+      updateLabels();
+    });
+
+    document.getElementById("presetSweep").addEventListener("click", () => {
+      sweeping = !sweeping;
+      if (sweeping && !soundOn) {
+        startAudio();
+      }
+      audioStatus.textContent = sweeping
+        ? "Frequency sweep active (110 Hz to 880 Hz)."
+        : "Frequency sweep paused.";
     });
 
     window.addEventListener("resize", resizeCanvas);
@@ -286,5 +499,4 @@
     draw();
   </script>
 </body>
-  </html>
-  
+</html>
