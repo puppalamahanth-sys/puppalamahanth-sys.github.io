@@ -3,15 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Mahanth's portfolio: ECE student building interactive web tools, signal visualizers, math solvers, and browser apps.">
+  <meta name="description" content="Mahanth's portfolio: ECE student building interactive signal simulators, math solvers, and browser apps.">
   <meta name="color-scheme" content="light dark">
-  <title>Mahanth | Engineering &amp; Web Portfolio</title>
+  <title>Mahanth | ECE &amp; Web Engineering Portfolio</title>
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#4f46e5" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#6366f1" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .showcase-card {
+      background: var(--card, #131b33);
+      border: 1px solid var(--border, #26335c);
+      border-radius: 12px;
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .showcase-card h3 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+    .learned-note {
+      font-size: 0.85rem;
+      padding: 0.65rem 0.8rem;
+      border-radius: 8px;
+      background: rgba(99, 102, 241, 0.08);
+      border-left: 3px solid #6366f1;
+      line-height: 1.45;
+    }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: auto;
+      padding-top: 0.35rem;
+    }
+    .contact-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+  </style>
 </head>
 <body>
 
@@ -19,14 +60,11 @@
   <a class="brand" href="index.html">Mahanth</a>
   <div class="nav-links">
     <a href="index.html" class="active" aria-current="page">Home</a>
-    <a href="about.html">About</a>
     <a href="signals.html">Signals</a>
     <a href="math.html">Math</a>
-    <a href="calc.html">Calculator</a>
-    <a href="todo.html">To-Do</a>
-    <a href="game.html">Game</a>
-    <a href="rps.html">RPS</a>
-    <a href="highway.html">Highway</a>
+    <a href="#small-projects">Small Projects</a>
+    <a href="#contact">Contact</a>
+    <a href="about.html">About</a>
   </div>
 </nav>
 
@@ -34,32 +72,51 @@
   <section class="card">
     <div class="avatar" aria-hidden="true">👨‍💻</div>
     <h1>Hi, I'm Mahanth</h1>
-    <p>Diploma in Electronics &amp; Communication Engineering (ECE) student building clean web tools, interactive signal simulators, math solvers, and browser apps on my path toward AI engineering.</p>
+    <p>Diploma in Electronics &amp; Communication Engineering (ECE) student building interactive signal visualizers, math solvers, and offline-ready web tools on my path toward AI engineering.</p>
     <div class="tags">
-      <span class="tag">ECE Student</span>
+      <span class="tag">ECE Diploma</span>
       <span class="tag">HTML &amp; CSS</span>
       <span class="tag">JavaScript</span>
       <span class="tag">Web Audio &amp; Canvas</span>
       <span class="tag">PWA</span>
     </div>
     <div class="btn-row">
-      <a class="btn" href="#tools">Explore Projects</a>
-      <a class="btn btn-outline" href="about.html">About Me</a>
+      <a class="btn" href="#flagship">Flagship Labs</a>
+      <a class="btn btn-outline" href="#contact">Contact Me</a>
     </div>
   </section>
 
-  <h2 class="section-title" id="tools">Engineering &amp; Productivity Tools</h2>
-  <div class="projects">
-    <a class="project" href="signals.html">
+  <h2 class="section-title" id="flagship">Flagship Engineering Labs</h2>
+  <div class="showcase-grid">
+    <article class="showcase-card">
       <div class="icon" aria-hidden="true">📡</div>
-      <h3>Signal Visualizer</h3>
-      <p>Interactive sine, PWM square, triangle, sawtooth, AM/FM, and noise waveform plotter with live Web Audio synthesis.</p>
-    </a>
-    <a class="project" href="math.html">
+      <h3>Signals &amp; Oscilloscope Lab</h3>
+      <p>Real-time HTML5 Canvas oscilloscope and Web Audio synthesizer supporting Sine, PWM Square, Triangle, Sawtooth, AM/FM modulation, and a plain-language Signal Explainer.</p>
+      <div class="learned-note">
+        <strong>What I learned:</strong> Mapping time-domain samples ($y = A\sin(2\pi ft + \phi) + V_{\text{DC}}$) onto pixel coordinates with a 10×8 graticule, avoiding audio clipping with Web Audio gain control, and explaining waveform parameters in plain ECE terms.
+      </div>
+      <div class="card-actions">
+        <a class="btn" href="signals.html">Live</a>
+        <a class="btn btn-outline" href="https://github.com/puppalamahanth-sys/puppalamahanth-sys.github.io/blob/main/signals.html" target="_blank" rel="noopener">Code</a>
+      </div>
+    </article>
+
+    <article class="showcase-card">
       <div class="icon" aria-hidden="true">📐</div>
       <h3>Mathematics Lab Pro</h3>
-      <p>Quadratic and 2×2 linear solvers, base converter, trigonometry unit circle, ratios, and scientific evaluator.</p>
-    </a>
+      <p>Interactive multi-tab engineering math suite covering quadratic &amp; linear solvers, 2×2 Cramer's Rule systems, Bin/Oct/Dec/Hex base conversion, unit-circle trigonometry, ratios, and scientific expressions.</p>
+      <div class="learned-note">
+        <strong>What I learned:</strong> Handling mathematical edge cases cleanly—such as complex conjugate roots ($\Delta &lt; 0$), singular determinants ($D = 0$), $\tan(90^\circ)$ asymptotes, and safe expression parsing without unsafe `eval()`.
+      </div>
+      <div class="card-actions">
+        <a class="btn" href="math.html">Live</a>
+        <a class="btn btn-outline" href="https://github.com/puppalamahanth-sys/puppalamahanth-sys.github.io/blob/main/math.html" target="_blank" rel="noopener">Code</a>
+      </div>
+    </article>
+  </div>
+
+  <h2 class="section-title" id="small-projects">Small Projects (Utilities &amp; Games)</h2>
+  <div class="projects">
     <a class="project" href="calc.html">
       <div class="icon" aria-hidden="true">🧮</div>
       <h3>Calculator</h3>
@@ -70,10 +127,6 @@
       <h3>Task Manager</h3>
       <p>Lightweight to-do tracker with persistent browser storage across sessions.</p>
     </a>
-  </div>
-
-  <h2 class="section-title">Interactive Games</h2>
-  <div class="projects">
     <a class="project" href="highway.html">
       <div class="icon" aria-hidden="true">🏎️</div>
       <h3>Highway Dash</h3>
@@ -90,6 +143,17 @@
       <p>Quick match against the CPU with live win, loss, and tie statistics.</p>
     </a>
   </div>
+
+  <h2 class="section-title" id="contact">Contact</h2>
+  <section class="card">
+    <p>Interested in collaborating on ECE tools, web apps, or entry-level AI/software projects? Reach out directly:</p>
+    <div class="contact-grid">
+      <a class="btn" href="https://github.com/puppalamahanth-sys" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-outline" href="mailto:your-email@example.com">Email</a>
+      <a class="btn btn-outline" href="https://www.linkedin.com/in/your-linkedin" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="btn btn-outline" href="https://wa.me/91XXXXXXXXXX" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+  </section>
 </main>
 
 <footer class="footer">© 2026 Mahanth · Built with HTML, CSS &amp; JavaScript</footer>
