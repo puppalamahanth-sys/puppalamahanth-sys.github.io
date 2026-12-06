@@ -1,300 +1,454 @@
-<script>
-  // --- VARIABLE DECLARATIONS (Ensure these aren't duplicated in your code) ---
-  let canvas, ctx;
-  let playing = false;
-  let sweeping = false;
-  let soundOn = false; 
-  let animationId;
-  let currentPitch = 220;
-  let lastTime = 0;
-  
-  // Base settings
-  let currentWave = "sine";
-  let wavePhase = 0;
-  let waveSpeed = 2.0; // Default frequency
-  let waveAmplitude = 1.0; // Default amplitude
-  let waveNoise = 0.0;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signal Lab | Maha Engineering Lab</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131b33;
+      --panel-2: #0e1529;
+      --text: #eef2ff;
+      --muted: #9aa7cc;
+      --accent: #38bdf8;
+      --ch2: #f59e0b;
+      --green: #34d399;
+      --border: #26335c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+    header a {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    canvas {
+      width: 100%;
+      height: 210px;
+      display: block;
+      background: #060a14;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.active {
+      background: var(--green);
+      color: #052e16;
+      border-color: var(--green);
+    }
+    .btn.warn {
+      background: var(--ch2);
+      color: #1f1300;
+      border-color: var(--ch2);
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      padding: 8px;
+      background: var(--panel-2);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .metrics strong {
+      display: block;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--panel-2);
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .val {
+      color: var(--accent);
+      font-weight: 700;
+      float: right;
+    }
+    select, input[type="range"] {
+      width: 100%;
+    }
+    select {
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Signals &amp; Oscilloscope Lab</h1>
+      <a href="index.html">← Home</a>
+    </header>
 
-  // DOM Elements (Assume these exist in your HTML)
-  const togglePlayBtn = document.getElementById("togglePlayBtn");
-  const soundToggleBtn = document.getElementById("soundToggleBtn"); // Assuming you have a sound button
-  const audioStatus = document.getElementById("audioStatus");
-  
-  const freqSlider = document.getElementById("freqSlider");
-  const ampSlider = document.getElementById("ampSlider");
-  const noiseSlider = document.getElementById("noiseSlider");
-  const phaseSlider = document.getElementById("phaseSlider");
-  const pitchSlider = document.getElementById("pitchSlider");
+    <div class="card">
+      <canvas id="scope" width="736" height="210"></canvas>
 
-  // --- CANVAS SETUP & FIXES ---
-  function initCanvas() {
-    canvas = document.getElementById("signalCanvas"); // Ensure your canvas has this ID
-    if (!canvas) return;
-    ctx = canvas.getContext("2d");
-    
-    // Handle High-DPI (Retina) displays to prevent blurry lines
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    ctx.scale(dpr, dpr);
-    canvas.style.width = `${rect.width}px`;
-    canvas.style.height = `${rect.height}px`;
-  }
+      <div class="toolbar">
+        <button id="runBtn" class="btn active" type="button">● Running</button>
+        <button id="sweepBtn" class="btn" type="button">Sweep: Off</button>
+        <button id="ch2Btn" class="btn" type="button">CH2 Compare: Off</button>
+        <button id="audioBtn" class="btn" type="button">Audio: Off</button>
+        <button id="saveBtn" class="btn" type="button">Save PNG</button>
+      </div>
 
-  function resizeCanvas() {
-    if (!canvas) return;
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    ctx.scale(dpr, dpr);
-    canvas.style.width = `${rect.width}px`;
-    canvas.style.height = `${rect.height}px`;
-    
-    // Redraw immediately after resize
-    if (!playing && !sweeping) draw(performance.now());
-  }
+      <div class="metrics">
+        <div>Period (T)<strong id="periodOut">2.00 ms</strong></div>
+        <div>Angular Freq (ω)<strong id="omegaOut">3142 rad/s</strong></div>
+        <div>Peak-to-Peak (Vpp)<strong id="vppOut">10.0 V</strong></div>
+        <div>RMS Voltage<strong id="rmsOut">3.54 V</strong></div>
+        <div>Instantaneous V(0)<strong id="v0Out">0.00 V</strong></div>
+      </div>
 
-  // --- MATH & DRAWING ---
-  function setWave(type) {
-    currentWave = type;
-  }
+      <div class="controls">
+        <label>
+          <span>Waveform Mode</span>
+          <select id="waveType">
+            <option value="sine">Sine Wave</option>
+            <option value="square">Square / PWM</option>
+            <option value="triangle">Triangle Wave</option>
+            <option value="sawtooth">Sawtooth Wave</option>
+            <option value="am">AM Modulated</option>
+            <option value="fm">FM Modulated</option>
+          </select>
+        </label>
 
-  function updateLabels() {
-    // Updates UI text next to sliders (Assuming you have spans for these)
-    const freqVal = document.getElementById("freqVal");
-    const ampVal = document.getElementById("ampVal");
-    const noiseVal = document.getElementById("noiseVal");
-    const phaseVal = document.getElementById("phaseVal");
-    
-    if (freqVal && freqSlider) freqVal.textContent = freqSlider.value;
-    if (ampVal && ampSlider) ampVal.textContent = ampSlider.value;
-    if (noiseVal && noiseSlider) noiseVal.textContent = noiseSlider.value;
-    if (phaseVal && phaseSlider) phaseVal.textContent = phaseSlider.value;
-  }
+        <label>
+          <span>Frequency <span class="val" id="freqVal">500 Hz</span></span>
+          <input id="freq" type="range" min="50" max="2000" step="10" value="500" />
+        </label>
 
-  function draw(timestamp) {
-    if (!ctx || !canvas) return;
+        <label>
+          <span>Amplitude <span class="val" id="ampVal">5.0 V</span></span>
+          <input id="amp" type="range" min="0.5" max="10" step="0.5" value="5" />
+        </label>
 
-    // Get actual CSS dimensions
-    const width = canvas.getBoundingClientRect().width;
-    const height = canvas.getBoundingClientRect().height;
-    
-    // Clear canvas
-    ctx.clearRect(0, 0, width, height);
-    
-    // Center line
-    ctx.beginPath();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
-    ctx.moveTo(0, height / 2);
-    ctx.lineTo(width, height / 2);
-    ctx.stroke();
+        <label>
+          <span>Phase Shift <span class="val" id="phaseVal">0°</span></span>
+          <input id="phase" type="range" min="0" max="360" step="5" value="0" />
+        </label>
 
-    // Draw the Wave
-    ctx.beginPath();
-    ctx.strokeStyle = "#00ffcc"; // Wave color
-    ctx.lineWidth = 2.5;
+        <label>
+          <span>DC Offset <span class="val" id="offsetVal">0.0 V</span></span>
+          <input id="offset" type="range" min="-5" max="5" step="0.5" value="0" />
+        </label>
 
-    const amplitude = parseFloat(ampSlider?.value || 1.0);
-    const frequency = parseFloat(freqSlider?.value || 2.0);
-    const noiseLevel = parseFloat(noiseSlider?.value || 0.0);
-    const phaseOffset = parseFloat(phaseSlider?.value || 0.0);
-    
-    // Calculate maximum wave height (so it's always "medium" or large)
-    // We use 40% of the canvas height so it doesn't clip the edges
-    const maxWaveHeight = (height / 2) * 0.8; 
-    
-    for (let x = 0; x < width; x++) {
-      // Map x from 0 to width to 0 to 2*PI*frequency
-      const normalizedX = (x / width) * Math.PI * 2 * frequency;
-      
-      // Add phase offset and animation time
-      const timeOffset = (sweeping || playing) ? (timestamp / 1000) * waveSpeed : 0;
-      const angle = normalizedX + phaseOffset + timeOffset;
-      
-      let yOffset = 0;
+        <label>
+          <span>Duty Cycle (PWM) <span class="val" id="dutyVal">50%</span></span>
+          <input id="duty" type="range" min="10" max="90" step="5" value="50" />
+        </label>
 
-      // Generate wave shape
-      switch (currentWave) {
-        case "square":
-          yOffset = Math.sin(angle) > 0 ? 1 : -1;
-          break;
-        case "noisy":
-          yOffset = Math.sin(angle) + (Math.random() * 2 - 1) * noiseLevel;
-          break;
-        case "sine":
-        default:
-          yOffset = Math.sin(angle);
-          break;
+        <label>
+          <span>Noise Level <span class="val" id="noiseVal">0%</span></span>
+          <input id="noise" type="range" min="0" max="40" step="2" value="0" />
+        </label>
+
+        <label>
+          <span>Time Scale <span class="val" id="cyclesVal">3 cycles</span></span>
+          <input id="cycles" type="range" min="1" max="8" step="1" value="3" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("scope");
+    const ctx = canvas.getContext("2d");
+
+    const waveTypeEl = document.getElementById("waveType");
+    const freqEl = document.getElementById("freq");
+    const ampEl = document.getElementById("amp");
+    const phaseEl = document.getElementById("phase");
+    const offsetEl = document.getElementById("offset");
+    const dutyEl = document.getElementById("duty");
+    const noiseEl = document.getElementById("noise");
+    const cyclesEl = document.getElementById("cycles");
+
+    const runBtn = document.getElementById("runBtn");
+    const sweepBtn = document.getElementById("sweepBtn");
+    const ch2Btn = document.getElementById("ch2Btn");
+    const audioBtn = document.getElementById("audioBtn");
+    const saveBtn = document.getElementById("saveBtn");
+
+    let running = true;
+    let sweeping = false;
+    let showCh2 = false;
+    let soundOn = false;
+    let sweepOffset = 0;
+
+    let audioCtx = null;
+    let osc = null;
+    let gainNode = null;
+
+    function sampleWave(type, cycles, dutyRatio) {
+      const p = ((cycles % 1) + 1) % 1;
+      if (type === "sine") return Math.sin(2 * Math.PI * p);
+      if (type === "square") return p < dutyRatio ? 1 : -1;
+      if (type === "triangle") return p < 0.5 ? -1 + 4 * p : 3 - 4 * p;
+      if (type === "sawtooth") return -1 + 2 * p;
+      if (type === "am") {
+        const env = 0.5 * (1 + Math.sin(2 * Math.PI * (cycles / 4)));
+        return env * Math.sin(2 * Math.PI * cycles * 3);
       }
+      if (type === "fm") {
+        const mod = 1.6 * Math.sin(2 * Math.PI * (cycles / 2));
+        return Math.sin(2 * Math.PI * cycles * 2 + mod);
+      }
+      return 0;
+    }
 
-      // Apply amplitude and center on canvas
-      const y = (height / 2) + (yOffset * maxWaveHeight * amplitude);
+    function updateMetrics() {
+      const f = Number(freqEl.value);
+      const a = Number(ampEl.value);
+      const ph = Number(phaseEl.value);
+      const off = Number(offsetEl.value);
+      const duty = Number(dutyEl.value);
+      const noise = Number(noiseEl.value);
+      const cyc = Number(cyclesEl.value);
+      const type = waveTypeEl.value;
 
-      if (x === 0) {
-        ctx.moveTo(x, y);
-      } else {
-        ctx.lineTo(x, y);
+      document.getElementById("freqVal").textContent = `${f} Hz`;
+      document.getElementById("ampVal").textContent = `${a.toFixed(1)} V`;
+      document.getElementById("phaseVal").textContent = `${ph}°`;
+      document.getElementById("offsetVal").textContent = `${off.toFixed(1)} V`;
+      document.getElementById("dutyVal").textContent = `${duty}%`;
+      document.getElementById("noiseVal").textContent = `${noise}%`;
+      document.getElementById("cyclesVal").textContent = `${cyc} cycle${cyc > 1 ? "s" : ""}`;
+
+      const periodMs = (1 / f) * 1000;
+      const omega = 2 * Math.PI * f;
+      document.getElementById("periodOut").textContent = `${periodMs.toFixed(2)} ms`;
+      document.getElementById("omegaOut").textContent = `${omega.toFixed(0)} rad/s`;
+      document.getElementById("vppOut").textContent = `${(2 * a).toFixed(1)} V`;
+
+      let rmsFactor = 1 / Math.SQRT2;
+      if (type === "square") rmsFactor = 1;
+      else if (type === "triangle" || type === "sawtooth") rmsFactor = 1 / Math.sqrt(3);
+      else if (type === "am") rmsFactor = 0.43;
+
+      const totalRms = Math.sqrt((a * rmsFactor) ** 2 + off ** 2);
+      document.getElementById("rmsOut").textContent = `${totalRms.toFixed(2)} V`;
+
+      const v0 = a * sampleWave(type, ph / 360, duty / 100) + off;
+      document.getElementById("v0Out").textContent = `${v0.toFixed(2)} V`;
+
+      if (soundOn && osc && gainNode) {
+        const webType = ["sine", "square", "triangle", "sawtooth"].includes(type) ? type : "sine";
+        osc.type = webType;
+        osc.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.01);
+        gainNode.gain.setTargetAtTime(Math.min(0.22, (a / 10) * 0.18), audioCtx.currentTime, 0.01);
       }
     }
-    ctx.stroke();
-  }
 
-  // --- ANIMATION LOOP ---
-  function startDrawLoop() {
-    if (animationId) cancelAnimationFrame(animationId);
-    
-    function loop(time) {
-      draw(time);
-      
-      // Animate sweep feature
-      if (sweeping) {
-         waveSpeed = (Math.sin(time / 1000) + 1) * 2; // Modulate speed between 0 and 4
-         if (freqSlider) {
-             freqSlider.value = waveSpeed.toFixed(1);
-             updateLabels();
-         }
+    function drawScope() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const midY = h / 2;
+
+      ctx.fillStyle = "#060a14";
+      ctx.fillRect(0, 0, w, h);
+
+      // Oscilloscope graticule grid
+      ctx.strokeStyle = "#16223f";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= w; x += w / 10) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
       }
-      
-      animationId = requestAnimationFrame(loop);
-    }
-    animationId = requestAnimationFrame(loop);
-  }
+      for (let y = 0; y <= h; y += h / 6) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
 
-  function stopDrawLoop() {
-    if (animationId) cancelAnimationFrame(animationId);
-  }
+      // Center 0V axis
+      ctx.strokeStyle = "#334155";
+      ctx.beginPath();
+      ctx.moveTo(0, midY);
+      ctx.lineTo(w, midY);
+      ctx.stroke();
 
-  // --- AUDIO ---
-  // Assuming startAudio() and stopAudio() are defined elsewhere in your code
-  function startAudio() {
-      // Your existing audio logic here
-      if (audioStatus) audioStatus.textContent = "Audio playing...";
-  }
-  
-  function stopAudio() {
-      // Your existing audio logic here
-      if (audioStatus) audioStatus.textContent = "Audio stopped.";
-  }
+      const type = waveTypeEl.value;
+      const a = Number(ampEl.value);
+      const phCycles = Number(phaseEl.value) / 360;
+      const off = Number(offsetEl.value);
+      const dutyRatio = Number(dutyEl.value) / 100;
+      const noiseRatio = Number(noiseEl.value) / 100;
+      const cyclesShown = Number(cyclesEl.value);
+      const scaleY = (h * 0.42) / 15;
 
-  // --- EVENT LISTENERS ---
-  document.addEventListener("DOMContentLoaded", () => {
-    initCanvas();
-    
-    if (togglePlayBtn) {
-      togglePlayBtn.addEventListener("click", () => {
-        playing = !playing;
-        togglePlayBtn.textContent = playing ? "Pause" : "Play";
-
-        if (playing) {
-          startDrawLoop();
-          if (soundOn) startAudio();
-        } else {
-          stopDrawLoop();
-          draw(performance.now());
-          if (soundOn) stopAudio();
+      // Optional CH2 reference sine wave
+      if (showCh2) {
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let px = 0; px <= w; px++) {
+          const tNorm = (px / w) * cyclesShown + sweepOffset;
+          const v2 = (a * 0.7) * Math.sin(2 * Math.PI * tNorm);
+          const py2 = midY - v2 * scaleY;
+          px === 0 ? ctx.moveTo(px, py2) : ctx.lineTo(px, py2);
         }
-      });
+        ctx.stroke();
+      }
+
+      // Primary CH1 signal
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let px = 0; px <= w; px++) {
+        const tNorm = (px / w) * cyclesShown + phCycles + sweepOffset;
+        const jitter = noiseRatio > 0 ? (Math.random() * 2 - 1) * a * noiseRatio : 0;
+        const v = a * sampleWave(type, tNorm, dutyRatio) + off + jitter;
+        const py = midY - v * scaleY;
+        px === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Legend overlay
+      ctx.fillStyle = "#9aa7cc";
+      ctx.font = "11px system-ui, sans-serif";
+      ctx.fillText(`CH1: ${type.toUpperCase()} (${a.toFixed(1)}V, ${freqEl.value}Hz)`, 10, 16);
+      if (showCh2) {
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillText("CH2: REF SINE", 210, 16);
+      }
+
+      if (running) {
+        if (sweeping) sweepOffset = (sweepOffset + 0.012) % 100;
+        requestAnimationFrame(drawScope);
+      }
     }
 
-    // Add event listeners to sliders to update the preview instantly
-    [freqSlider, ampSlider, noiseSlider, phaseSlider].forEach(slider => {
-        if (slider) {
-            slider.addEventListener("input", () => {
-                updateLabels();
-                if (!playing && !sweeping) draw(performance.now());
-            });
-        }
+    runBtn.addEventListener("click", () => {
+      running = !running;
+      runBtn.textContent = running ? "● Running" : "❚❚ Frozen";
+      runBtn.classList.toggle("active", running);
+      runBtn.classList.toggle("warn", !running);
+      if (running) drawScope();
     });
 
-    function bindPreset(id, handler) {
-      const el = document.getElementById(id);
-      if (el) el.addEventListener("click", handler);
-    }
-
-    bindPreset("presetClean", () => {
-      sweeping = false;
-      setWave("sine");
-      if (freqSlider) freqSlider.value = "2.0";
-      if (ampSlider) ampSlider.value = "1.0"; // Medium size
-      if (noiseSlider) noiseSlider.value = "0.00";
-      if (phaseSlider) phaseSlider.value = "0";
-      if (pitchSlider) pitchSlider.value = "220";
-      currentPitch = 220;
-      updateLabels();
-      if (!playing) draw(performance.now());
-    });
-
-    bindPreset("presetSquare", () => {
-      sweeping = false;
-      setWave("square");
-      if (freqSlider) freqSlider.value = "3.0";
-      if (ampSlider) ampSlider.value = "1.2"; // Slightly larger
-      if (noiseSlider) noiseSlider.value = "0.00";
-      if (phaseSlider) phaseSlider.value = "0";
-      if (pitchSlider) pitchSlider.value = "330";
-      currentPitch = 330;
-      updateLabels();
-      if (!playing) draw(performance.now());
-    });
-
-    bindPreset("presetNoisy", () => {
-      sweeping = false;
-      setWave("noisy");
-      if (freqSlider) freqSlider.value = "3.0";
-      if (ampSlider) ampSlider.value = "1.2";
-      if (noiseSlider) noiseSlider.value = "0.45";
-      if (phaseSlider) phaseSlider.value = "0";
-      if (pitchSlider) pitchSlider.value = "220";
-      currentPitch = 220;
-      updateLabels();
-      if (!playing) draw(performance.now());
-    });
-
-    bindPreset("presetSweep", () => {
+    sweepBtn.addEventListener("click", () => {
       sweeping = !sweeping;
-      if (audioStatus) {
-        audioStatus.textContent = sweeping
-          ? "Frequency sweep active (110 Hz to 880 Hz)."
-          : "Frequency sweep paused.";
+      sweepBtn.textContent = sweeping ? "Sweep: On" : "Sweep: Off";
+      sweepBtn.classList.toggle("active", sweeping);
+    });
+
+    ch2Btn.addEventListener("click", () => {
+      showCh2 = !showCh2;
+      ch2Btn.textContent = showCh2 ? "CH2 Compare: On" : "CH2 Compare: Off";
+      ch2Btn.classList.toggle("active", showCh2);
+      if (!running) drawScope();
+    });
+
+    audioBtn.addEventListener("click", () => {
+      if (!soundOn) {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        osc = audioCtx.createOscillator();
+        gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        osc.start();
+        soundOn = true;
+        audioBtn.textContent = "Audio: On";
+        audioBtn.classList.add("active");
+      } else {
+        if (osc) { osc.stop(); osc.disconnect(); osc = null; }
+        soundOn = false;
+        audioBtn.textContent = "Audio: Off";
+        audioBtn.classList.remove("active");
       }
-      if (sweeping) {
-        if (soundOn) startAudio();
-        startDrawLoop();
-      } else if (!playing) {
-        stopDrawLoop();
-        draw(performance.now());
-      }
+      updateMetrics();
     });
 
-    // Keyboard Shortcuts
-    document.addEventListener("keydown", (e) => {
-        if (e.code === "Space" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "BUTTON") {
-            e.preventDefault();
-            if(togglePlayBtn) togglePlayBtn.click();
-        }
+    saveBtn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = `signal-${waveTypeEl.value}-${freqEl.value}Hz.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
     });
 
-    // Boot
-    updateLabels();
-    resizeCanvas();
-    
-    if (playing || sweeping) {
-      startDrawLoop();
-    } else {
-      draw(performance.now());
-    }
-  });
-
-  // Resize listener
-  window.addEventListener("resize", resizeCanvas);
-
-  // Service Worker
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    [waveTypeEl, freqEl, ampEl, phaseEl, offsetEl, dutyEl, noiseEl, cyclesEl].forEach((el) => {
+      el.addEventListener("input", () => {
+        updateMetrics();
+        if (!running) drawScope();
+      });
+      el.addEventListener("change", () => {
+        updateMetrics();
+        if (!running) drawScope();
+      });
     });
-  }
 
-</script>
+    updateMetrics();
+    drawScope();
+  </script>
+</body>
+</html>
