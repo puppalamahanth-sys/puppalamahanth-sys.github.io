@@ -245,6 +245,72 @@
     let audioCtx = null;
     let osc = null;
     let gainNode = null;
+    let modOsc = null;
+    let modGain = null;
+
+    function stopModulator() {
+      if (modOsc) {
+        try { modOsc.stop(); } catch (_) {}
+        modOsc.disconnect();
+        modOsc = null;
+      }
+      if (modGain) {
+        modGain.disconnect();
+        modGain = null;
+      }
+    }
+
+    function configureAudioModulation(type, f, a) {
+      if (!soundOn || !audioCtx || !osc || !gainNode) return;
+
+      const now = audioCtx.currentTime;
+      const baseGain = Math.min(0.24, (a / 10) * 0.2);
+
+      stopModulator();
+      gainNode.gain.cancelScheduledValues(now);
+      osc.frequency.cancelScheduledValues(now);
+
+      if (type === "am") {
+        osc.type = "sine";
+        osc.frequency.setTargetAtTime(f, now, 0.01);
+
+        // AM: carrier gain oscillates around half baseGain with modulation depth
+        const depth = baseGain * 0.45;
+        gainNode.gain.setValueAtTime(baseGain * 0.55, now);
+
+        modOsc = audioCtx.createOscillator();
+        modOsc.type = "sine";
+        modOsc.frequency.setValueAtTime(4, now);
+
+        modGain = audioCtx.createGain();
+        modGain.gain.setValueAtTime(depth, now);
+
+        modOsc.connect(modGain);
+        modGain.connect(gainNode.gain);
+        modOsc.start(now);
+      } else if (type === "fm") {
+        osc.type = "sine";
+        osc.frequency.setTargetAtTime(f, now, 0.01);
+        gainNode.gain.setTargetAtTime(baseGain, now, 0.01);
+
+        // FM: 4 Hz modulator shifts carrier frequency by up to +/- 140 Hz
+        const deviation = Math.min(220, Math.max(40, f * 0.25));
+        modOsc = audioCtx.createOscillator();
+        modOsc.type = "sine";
+        modOsc.frequency.setValueAtTime(4, now);
+
+        modGain = audioCtx.createGain();
+        modGain.gain.setValueAtTime(deviation, now);
+
+        modOsc.connect(modGain);
+        modGain.connect(osc.frequency);
+        modOsc.start(now);
+      } else {
+        osc.type = ["sine", "square", "triangle", "sawtooth"].includes(type) ? type : "sine";
+        osc.frequency.setTargetAtTime(f, now, 0.01);
+        gainNode.gain.setTargetAtTime(baseGain, now, 0.01);
+      }
+    }
 
     function sampleWave(type, cycles, dutyRatio) {
       const p = ((cycles % 1) + 1) % 1;
@@ -298,12 +364,7 @@
       const v0 = a * sampleWave(type, ph / 360, duty / 100) + off;
       document.getElementById("v0Out").textContent = `${v0.toFixed(2)} V`;
 
-      if (soundOn && osc && gainNode) {
-        const webType = ["sine", "square", "triangle", "sawtooth"].includes(type) ? type : "sine";
-        osc.type = webType;
-        osc.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.01);
-        gainNode.gain.setTargetAtTime(Math.min(0.22, (a / 10) * 0.18), audioCtx.currentTime, 0.01);
-      }
+      configureAudioModulation(type, f, a);
     }
 
     function drawScope() {
@@ -346,7 +407,6 @@
       const cyclesShown = Number(cyclesEl.value);
       const scaleY = (h * 0.42) / 15;
 
-      // Optional CH2 reference sine wave
       if (showCh2) {
         ctx.strokeStyle = "#f59e0b";
         ctx.lineWidth = 1.6;
@@ -360,7 +420,6 @@
         ctx.stroke();
       }
 
-      // Primary CH1 signal
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -373,7 +432,6 @@
       }
       ctx.stroke();
 
-      // Legend overlay
       ctx.fillStyle = "#9aa7cc";
       ctx.font = "11px system-ui, sans-serif";
       ctx.fillText(`CH1: ${type.toUpperCase()} (${a.toFixed(1)}V, ${freqEl.value}Hz)`, 10, 16);
@@ -412,6 +470,7 @@
     audioBtn.addEventListener("click", () => {
       if (!soundOn) {
         audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
         osc = audioCtx.createOscillator();
         gainNode = audioCtx.createGain();
         osc.connect(gainNode);
@@ -420,13 +479,22 @@
         soundOn = true;
         audioBtn.textContent = "Audio: On";
         audioBtn.classList.add("active");
+        updateMetrics();
       } else {
-        if (osc) { osc.stop(); osc.disconnect(); osc = null; }
+        stopModulator();
+        if (osc) {
+          try { osc.stop(); } catch (_) {}
+          osc.disconnect();
+          osc = null;
+        }
+        if (gainNode) {
+          gainNode.disconnect();
+          gainNode = null;
+        }
         soundOn = false;
         audioBtn.textContent = "Audio: Off";
         audioBtn.classList.remove("active");
       }
-      updateMetrics();
     });
 
     saveBtn.addEventListener("click", () => {
