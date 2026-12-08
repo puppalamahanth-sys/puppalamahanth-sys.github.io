@@ -1,1 +1,871 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" id="themeColorMeta" content="#ffffff">
+<title>MahaCalci</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f8fafc;
+    --surface-2: #f1f5f9;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --accent-border: #dbeafe;
+    --eq-bg: #0f172a;
+    --eq-text: #ffffff;
+    --shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+  }
 
+  [data-theme="dark"] {
+    --bg: #0b0f17;
+    --surface: #131a26;
+    --surface-2: #1c2536;
+    --border: #263248;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #60a5fa;
+    --accent-soft: #17253b;
+    --accent-border: #1e3a5f;
+    --eq-bg: #3b82f6;
+    --eq-text: #ffffff;
+    --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Splash Screen */
+  .splash {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    transition: opacity 0.32s ease, visibility 0.32s ease;
+  }
+
+  .splash.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .splash-icon {
+    width: 82px;
+    height: 82px;
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .splash-name {
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  .splash-sub {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* Main Container */
+  .app {
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 12px 16px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Compact Brand Header */
+  .hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 2px 4px;
+  }
+
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    flex-shrink: 0;
+  }
+
+  .brand-name {
+    font-size: 1.02rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+
+  .hdr-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chip-btn {
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .chip-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+
+  /* Display */
+  .display {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    gap: 6px;
+    min-height: 112px;
+  }
+
+  .expr {
+    width: 100%;
+    min-height: 18px;
+    font-size: 0.84rem;
+    color: var(--muted);
+    text-align: right;
+    word-break: break-all;
+    font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+  }
+
+  .result {
+    width: 100%;
+    font-size: 2.3rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    text-align: right;
+    line-height: 1.12;
+    word-break: break-all;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Trig & Inverse Trig Grid */
+  .trig-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }
+
+  .trig-btn {
+    padding: 8px 4px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .trig-btn:hover {
+    background: var(--surface-2);
+  }
+
+  .trig-btn.inv {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+
+  /* Arithmetic Keypad */
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .key {
+    height: 52px;
+    border-radius: 15px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 1.12rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.07s ease, background 0.12s ease;
+  }
+
+  .key:hover {
+    background: var(--surface);
+  }
+
+  .key:active {
+    transform: scale(0.97);
+  }
+
+  .key.fn {
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.92rem;
+  }
+
+  .key.op {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+    font-size: 1.2rem;
+  }
+
+  .key.eq {
+    background: var(--eq-bg);
+    border-color: var(--eq-bg);
+    color: var(--eq-text);
+    font-size: 1.25rem;
+  }
+
+  /* Definite Integration */
+  .int-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .int-title {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .int-row {
+    display: grid;
+    grid-template-columns: 1fr 78px 78px auto;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .int-input {
+    width: 100%;
+    padding: 7px 9px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    outline: none;
+  }
+
+  .int-input:focus {
+    border-color: var(--accent);
+  }
+
+  .int-btn {
+    padding: 7px 11px;
+    border-radius: 11px;
+    border: 1px solid var(--eq-bg);
+    background: var(--eq-bg);
+    color: var(--eq-text);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* Settings Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 700;
+    background: rgba(15, 23, 42, 0.35);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 360px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title {
+    font-size: 0.98rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .close-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .setting-label {
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  .setting-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .about-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 480px) {
+    .trig-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .int-row {
+      grid-template-columns: 1fr 1fr;
+    }
+    .int-btn {
+      grid-column: span 2;
+    }
+    .result {
+      font-size: 2rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Keypad-Inspired Logo Definition -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="mcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <g id="mcKeypadIcon">
+      <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#mcGrad)"/>
+      <rect x="13" y="14" width="10" height="10" rx="2.5" fill="#ffffff" fill-opacity="0.95"/>
+      <rect x="27" y="14" width="10" height="10" rx="2.5" fill="#ffffff" fill-opacity="0.72"/>
+      <rect x="41" y="14" width="10" height="10" rx="2.5" fill="#ffffff" fill-opacity="0.72"/>
+      <rect x="13" y="28" width="10" height="10" rx="2.5" fill="#ffffff" fill-opacity="0.72"/>
+      <rect x="27" y="28" width="10" height="10" rx="2.5" fill="#ffffff" fill-opacity="0.95"/>
+      <rect x="41" y="28" width="10" height="22" rx="3" fill="#93c5fd"/>
+      <rect x="13" y="42" width="24" height="8" rx="2.5" fill="#ffffff" fill-opacity="0.85"/>
+    </g>
+  </defs>
+</svg>
+
+<!-- Splash Screen -->
+<div class="splash" id="splash" aria-hidden="true">
+  <svg class="splash-icon" viewBox="0 0 64 64">
+    <use href="#mcKeypadIcon"/>
+  </svg>
+  <div class="splash-name">MahaCalci</div>
+  <div class="splash-sub">Precision Calculator</div>
+</div>
+
+<main class="app">
+  <header class="hdr">
+    <div class="brand-lockup">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-label="MahaCalci logo">
+        <use href="#mcKeypadIcon"/>
+      </svg>
+      <span class="brand-name">MahaCalci</span>
+    </div>
+    <div class="hdr-actions">
+      <button class="chip-btn active" id="modeBtn" type="button">DEG</button>
+      <button class="chip-btn" id="settingsBtn" type="button">Settings</button>
+    </div>
+  </header>
+
+  <section class="display" aria-label="MahaCalci display">
+    <div class="expr" id="expr"></div>
+    <div class="result" id="result">0</div>
+  </section>
+
+  <!-- Direct & Inverse Trig Functions -->
+  <section class="trig-grid" aria-label="Trigonometric and inverse trigonometric functions">
+    <button class="trig-btn" data-fn="sin" type="button">sin</button>
+    <button class="trig-btn" data-fn="cos" type="button">cos</button>
+    <button class="trig-btn" data-fn="tan" type="button">tan</button>
+    <button class="trig-btn inv" data-fn="asin" type="button">sin⁻¹</button>
+    <button class="trig-btn inv" data-fn="acos" type="button">cos⁻¹</button>
+    <button class="trig-btn inv" data-fn="atan" type="button">tan⁻¹</button>
+  </section>
+
+  <!-- Arithmetic Keypad -->
+  <section class="keypad" aria-label="Arithmetic keypad">
+    <button class="key fn" data-act="clear" type="button">AC</button>
+    <button class="key fn" data-act="del" type="button">⌫</button>
+    <button class="key fn" data-val="%" type="button">%</button>
+    <button class="key op" data-val="/" type="button">÷</button>
+
+    <button class="key" data-val="7" type="button">7</button>
+    <button class="key" data-val="8" type="button">8</button>
+    <button class="key" data-val="9" type="button">9</button>
+    <button class="key op" data-val="*" type="button">×</button>
+
+    <button class="key" data-val="4" type="button">4</button>
+    <button class="key" data-val="5" type="button">5</button>
+    <button class="key" data-val="6" type="button">6</button>
+    <button class="key op" data-val="-" type="button">−</button>
+
+    <button class="key" data-val="1" type="button">1</button>
+    <button class="key" data-val="2" type="button">2</button>
+    <button class="key" data-val="3" type="button">3</button>
+    <button class="key op" data-val="+" type="button">+</button>
+
+    <button class="key fn" data-val="pi" type="button">π</button>
+    <button class="key" data-val="0" type="button">0</button>
+    <button class="key" data-val="." type="button">.</button>
+    <button class="key eq" data-act="eq" type="button">=</button>
+  </section>
+
+  <!-- Definite Integration -->
+  <section class="int-card" aria-label="Definite integration calculator">
+    <div class="int-title">Definite Integral ∫ f(x) dx</div>
+    <div class="int-row">
+      <input class="int-input" id="intFn" type="text" value="sin(x)" placeholder="f(x), e.g. x^2">
+      <input class="int-input" id="intA" type="text" value="0" placeholder="a">
+      <input class="int-input" id="intB" type="text" value="pi" placeholder="b">
+      <button class="int-btn" id="intSolve" type="button">Integrate</button>
+    </div>
+  </section>
+</main>
+
+<!-- Settings Modal -->
+<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 class="modal-title" id="modalTitle">MahaCalci Settings</h2>
+      <button class="close-btn" id="closeSettingsBtn" type="button">Done</button>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Appearance</div>
+        <div class="setting-sub" id="themeStatusText">Light branding active</div>
+      </div>
+      <button class="chip-btn" id="themeToggleBtn" type="button">Dark Mode</button>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Angle Unit</div>
+        <div class="setting-sub" id="angleStatusText">Degrees (DEG)</div>
+      </div>
+      <button class="chip-btn active" id="modalAngleBtn" type="button">DEG</button>
+    </div>
+
+    <div class="about-box">
+      <svg class="brand-mark" viewBox="0 0 64 64">
+        <use href="#mcKeypadIcon"/>
+      </svg>
+      <div>
+        <div class="setting-label">MahaCalci</div>
+        <div class="setting-sub">Version 1.0 · Arithmetic, Trig &amp; Integration</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const THEME_KEY = 'mahacalci_theme_v1';
+  const splashEl = document.getElementById('splash');
+  const exprEl = document.getElementById('expr');
+  const resultEl = document.getElementById('result');
+  const modeBtn = document.getElementById('modeBtn');
+  const modalAngleBtn = document.getElementById('modalAngleBtn');
+  const settingsBtn = document.getElementById('settingsBtn');
+  const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+  const settingsModal = document.getElementById('settingsModal');
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
+  const themeStatusText = document.getElementById('themeStatusText');
+  const angleStatusText = document.getElementById('angleStatusText');
+  const themeColorMeta = document.getElementById('themeColorMeta');
+  const intFnEl = document.getElementById('intFn');
+  const intAEl = document.getElementById('intA');
+  const intBEl = document.getElementById('intB');
+
+  let expr = '';
+  let useDeg = true;
+  let evaluated = false;
+
+  const degToRad = d => (d * Math.PI) / 180;
+  const radToDeg = r => (r * 180) / Math.PI;
+
+  function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    themeColorMeta.setAttribute('content', isDark ? '#0b0f17' : '#ffffff');
+    themeToggleBtn.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    themeToggleBtn.classList.toggle('active', isDark);
+    themeStatusText.textContent = isDark ? 'Dark branding active' : 'Light branding active';
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+  }
+
+  function syncAngleUI() {
+    const label = useDeg ? 'DEG' : 'RAD';
+    modeBtn.textContent = label;
+    modalAngleBtn.textContent = label;
+    modeBtn.classList.toggle('active', useDeg);
+    modalAngleBtn.classList.toggle('active', useDeg);
+    angleStatusText.textContent = useDeg ? 'Degrees (DEG)' : 'Radians (RAD)';
+  }
+
+  function toggleAngleMode() {
+    useDeg = !useDeg;
+    syncAngleUI();
+    renderPreview();
+  }
+
+  function fmt(n) {
+    if (!Number.isFinite(n)) return 'Error';
+    const clean = Math.round(n * 1e10) / 1e10;
+    return String(clean);
+  }
+
+  function pretty(raw) {
+    return raw
+      .replace(/\bpi\b/gi, 'π')
+      .replace(/\*/g, '×')
+      .replace(/\//g, '÷')
+      .replace(/-/g, '−');
+  }
+
+  function compileMath(raw, varName, forceRadians) {
+    const angleDeg = forceRadians ? false : useDeg;
+    let s = raw.trim()
+      .replace(/(\d+(?:\.\d+)?)\s*(pi|\()/gi, '$1*$2')
+      .replace(/\)\s*(\d+(?:\.\d+)?|pi|\()/gi, ')*$1')
+      .replace(/\bpi\s*\(/gi, 'pi*(')
+      .replace(/\^/g, '**')
+      .replace(/(\d+(?:\.\d+)?)%/g, '($1/100)')
+      .replace(/\bpi\b/gi, 'Math.PI');
+
+    if (varName) {
+      s = s
+        .replace(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*(${varName})`, 'gi'), '$1*$2')
+        .replace(new RegExp(`(${varName})\\s*(pi|\\()`, 'gi'), '$1*$2')
+        .replace(new RegExp(`\\)\\s*(${varName})`, 'gi'), ')*$1');
+    }
+
+    s = s
+      .replace(/\basin\(/gi, '__asin(')
+      .replace(/\bacos\(/gi, '__acos(')
+      .replace(/\batan\(/gi, '__atan(')
+      .replace(/\bsin\(/gi, '__sin(')
+      .replace(/\bcos\(/gi, '__cos(')
+      .replace(/\btan\(/gi, '__tan(');
+
+    const allowedVars = varName ? varName : '';
+    const check = s
+      .replace(/__(?:asin|acos|atan|sin|cos|tan)\(/g, '(')
+      .replace(/Math\.PI/g, '1');
+
+    if (new RegExp(`[^0-9${allowedVars}+\\-*/().\\s]`).test(check)) {
+      throw new Error('Invalid expression');
+    }
+
+    const body = '"use strict"; return (' + s + ');';
+    const fn = varName
+      ? new Function(varName, '__sin', '__cos', '__tan', '__asin', '__acos', '__atan', body)
+      : new Function('__sin', '__cos', '__tan', '__asin', '__acos', '__atan', body);
+
+    const sinFn = v => Math.sin(angleDeg ? degToRad(v) : v);
+    const cosFn = v => Math.cos(angleDeg ? degToRad(v) : v);
+    const tanFn = v => {
+      if (angleDeg && Math.abs(v % 180) === 90) throw new Error('Undefined');
+      return Math.tan(angleDeg ? degToRad(v) : v);
+    };
+    const asinFn = v => {
+      if (v < -1 || v > 1) throw new Error('Domain');
+      return angleDeg ? radToDeg(Math.asin(v)) : Math.asin(v);
+    };
+    const acosFn = v => {
+      if (v < -1 || v > 1) throw new Error('Domain');
+      return angleDeg ? radToDeg(Math.acos(v)) : Math.acos(v);
+    };
+    const atanFn = v => (angleDeg ? radToDeg(Math.atan(v)) : Math.atan(v));
+
+    return xVal => {
+      const res = varName
+        ? fn(xVal, sinFn, cosFn, tanFn, asinFn, acosFn, atanFn)
+        : fn(sinFn, cosFn, tanFn, asinFn, acosFn, atanFn);
+      if (typeof res !== 'number' || !Number.isFinite(res)) {
+        throw new Error('Math error');
+      }
+      return res;
+    };
+  }
+
+  function evalExpr(raw, xVal, forceRadians) {
+    return compileMath(raw, xVal !== undefined ? 'x' : null, forceRadians)(xVal);
+  }
+
+  function renderPreview() {
+    exprEl.textContent = pretty(expr);
+    if (!expr) {
+      resultEl.textContent = '0';
+      return;
+    }
+    try {
+      const cleaned = expr.replace(/[+\-*/]+$/, '');
+      if (!cleaned) {
+        resultEl.textContent = '0';
+        return;
+      }
+      resultEl.textContent = fmt(evalExpr(cleaned));
+    } catch {
+      resultEl.textContent = pretty(expr);
+    }
+  }
+
+  function insertToken(tok) {
+    const isOp = /^[+\-*/]$/.test(tok);
+    if (evaluated) {
+      expr = isOp && resultEl.textContent !== 'Error' ? resultEl.textContent : '';
+      evaluated = false;
+    }
+    if (isOp) {
+      if (!expr && tok !== '-') return;
+      if (/[+\-*/]$/.test(expr)) {
+        expr = expr.slice(0, -1) + tok;
+        renderPreview();
+        return;
+      }
+    }
+        if (tok === '.') {
+      const chunk = expr.split(/[+\-*/()]/).pop() || '';
+      if (chunk.includes('.')) return;
+      if (!chunk) expr += '0';
+    }
+    expr += tok;
+    renderPreview();
+  }
+
+  function applyTrig(fnName) {
+    try {
+      const cleaned = expr.replace(/[+\-*/]+$/, '');
+      const argExpr = cleaned || resultEl.textContent || '0';
+      const wrapped = `${fnName}(${argExpr})`;
+      const formatted = fmt(evalExpr(wrapped));
+      exprEl.textContent = `${pretty(wrapped)} =`;
+      resultEl.textContent = formatted;
+      expr = formatted === 'Error' ? '' : formatted;
+      evaluated = true;
+    } catch {
+      resultEl.textContent = 'Error';
+      expr = '';
+      evaluated = true;
+    }
+  }
+
+  function solveIntegral() {
+    try {
+      const fFormula = intFnEl.value.trim();
+      const a = evalExpr(intAEl.value.trim() || '0', undefined, false);
+      const b = evalExpr(intBEl.value.trim() || '0', undefined, false);
+      if (!fFormula) throw new Error('Missing f(x)');
+
+      const fEval = compileMath(fFormula, 'x', true);
+      const n = 200;
+      const h = (b - a) / n;
+      let sum = fEval(a) + fEval(b);
+      for (let i = 1; i < n; i++) {
+        sum += (i % 2 === 0 ? 2 : 4) * fEval(a + i * h);
+      }
+
+      const formatted = fmt((h / 3) * sum);
+      exprEl.textContent = `∫[${fmt(a)}, ${fmt(b)}] (${pretty(fFormula)}) dx`;
+      resultEl.textContent = formatted;
+      expr = formatted === 'Error' ? '' : formatted;
+      evaluated = true;
+    } catch {
+      resultEl.textContent = 'Error';
+      evaluated = true;
+    }
+  }
+
+  function clearAll() {
+    expr = '';
+    evaluated = false;
+    exprEl.textContent = '';
+    resultEl.textContent = '0';
+  }
+
+  function backspace() {
+    if (evaluated) {
+      clearAll();
+      return;
+    }
+    expr = expr.slice(0, -1);
+    renderPreview();
+  }
+
+  function equals() {
+    if (!expr) return;
+    try {
+      const cleaned = expr.replace(/[+\-*/]+$/, '');
+      const ans = fmt(evalExpr(cleaned));
+      exprEl.textContent = pretty(cleaned) + ' =';
+      resultEl.textContent = ans;
+      expr = ans === 'Error' ? '' : ans;
+      evaluated = true;
+    } catch {
+      resultEl.textContent = 'Error';
+      expr = '';
+      evaluated = true;
+    }
+  }
+
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === 'dark' || savedTheme === 'light') applyTheme(savedTheme);
+  } catch (e) {}
+
+  setTimeout(() => splashEl.classList.add('hide'), 650);
+
+  document.querySelectorAll('[data-val]').forEach(btn => {
+    btn.addEventListener('click', () => insertToken(btn.dataset.val));
+  });
+
+  document.querySelectorAll('[data-fn]').forEach(btn => {
+    btn.addEventListener('click', () => applyTrig(btn.dataset.fn));
+  });
+
+  document.querySelector('[data-act="clear"]').addEventListener('click', clearAll);
+  document.querySelector('[data-act="del"]').addEventListener('click', backspace);
+  document.querySelector('[data-act="eq"]').addEventListener('click', equals);
+  document.getElementById('intSolve').addEventListener('click', solveIntegral);
+
+  modeBtn.addEventListener('click', toggleAngleMode);
+  modalAngleBtn.addEventListener('click', toggleAngleMode);
+
+  settingsBtn.addEventListener('click', () => settingsModal.classList.add('open'));
+  closeSettingsBtn.addEventListener('click', () => settingsModal.classList.remove('open'));
+  settingsModal.addEventListener('click', e => {
+    if (e.target === settingsModal) settingsModal.classList.remove('open');
+  });
+
+  themeToggleBtn.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && settingsModal.classList.contains('open')) {
+      settingsModal.classList.remove('open');
+      return;
+    }
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    if (/^[0-9+\-*/.%]$/.test(e.key)) {
+      insertToken(e.key);
+    } else if (e.key === 'Enter' || e.key === '=') {
+      e.preventDefault();
+      equals();
+    } else if (e.key === 'Backspace') {
+      backspace();
+    } else if (e.key === 'Escape') {
+      clearAll();
+    }
+  });
+})();
+</script>
+</body>
+</html>
+
+
+  
