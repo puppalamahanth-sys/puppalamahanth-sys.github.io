@@ -1,1 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <title>WaveVision · Wave Lab</title>
+  <link rel="manifest" href="./manifest.json">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
+    body {
+      background: #ffffff;
+      color: #0f172a;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      padding-bottom: 82px;
+      overflow-x: hidden;
+    }
+
+    /* ---------- top bar ---------- */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px 10px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .mahanth {
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 72px;
+    }
+    .mahanth::before {
+      content: "✦";
+      font-size: 0.95rem;
+      color: #0f172a;
+      opacity: 0.75;
+    }
+    .lab-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      text-align: center;
+      flex: 1;
+    }
+    .home-link {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #0f172a;
+      text-decoration: none;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 5px 12px;
+      border-radius: 30px;
+      min-width: 72px;
+      text-align: center;
+      transition: background 0.15s;
+    }
+    .home-link:hover { background: #eef2f6; }
+
+    /* ---------- layout ---------- */
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button.ctrl-btn {
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
+      border-radius: 24px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.12s;
+    }
+    button.ctrl-btn.active {
+      background: #eff6ff;
+      color: #2563eb;
+      border-color: #93c5fd;
+    }
+    button.ctrl-btn.warn {
+      background: #fef2f2;
+      color: #dc2626;
+      border-color: #fecaca;
+    }
+
+    .scope-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 10px;
+    }
+    canvas#scope {
+      width: 100%;
+      height: 260px;
+      display: block;
+      background: #ffffff;
+      border-radius: 12px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+    }
+    .metric {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .metric span {
+      display: block;
+      font-size: 0.72rem;
+      color: #64748b;
+      font-weight: 600;
+    }
+    .metric strong {
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      color: #0f172a;
+    }
+
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+    }
+    .slider-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: grid;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-variant-numeric: tabular-nums;
+    }
+    .slider-top span:last-child { color: #2563eb; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+
+    .explainer {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: grid;
+      gap: 6px;
+    }
+    .explainer h2 {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+    .explainer p {
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: #0f172a;
+    }
+
+    /* ---------- bottom nav ---------- */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 0 10px;
+      z-index: 100;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      color: #64748b;
+      text-decoration: none;
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 6px 20px;
+    }
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <div class="mahanth">Mahanth</div>
+    <div class="lab-title" id="labTitle">Sine Lab</div>
+    <a class="home-link" href="./index.html">Home</a>
+  </header>
+
+  <main class="wrap">
+
+    <div class="toolbar">
+      <div class="btn-group">
+        <button id="runBtn" class="ctrl-btn active" type="button">● Running</button>
+        <button id="sweepBtn" class="ctrl-btn active" type="button">Sweep: On</button>
+        <button id="ch2Btn" class="ctrl-btn" type="button">CH2 Compare: Off</button>
+        <button id="resetBtn" class="ctrl-btn" type="button">Reset</button>
+      </div>
+      <div class="btn-group">
+        <button id="audioBtn" class="ctrl-btn" type="button">Audio: Off</button>
+        <button id="saveBtn" class="ctrl-btn" type="button">Save PNG</button>
+      </div>
+    </div>
+
+    <div class="scope-card">
+      <canvas id="scope" width="840" height="260"></canvas>
+    </div>
+
+    <div class="metrics">
+      <div class="metric"><span>Waveform</span><strong id="mType">SINE</strong></div>
+      <div class="metric"><span>Period (T)</span><strong id="mPeriod">2.27 ms</strong></div>
+      <div class="metric"><span>Peak-to-Peak</span><strong id="mVpp">10.0 V</strong></div>
+      <div class="metric"><span>RMS</span><strong id="mRms">3.54 V</strong></div>
+      <div class="metric"><span>Scale (V/t)</span><strong id="mScale">2.5V / 0.68ms</strong></div>
+      <div class="metric"><span>Secondary</span><strong id="mExtra">Phase 0°</strong></div>
+    </div>
+
+    <div class="sliders">
+      <label class="slider-card">
+        <span class="slider-top"><span>Frequency</span><span id="freqVal">440 Hz</span></span>
+        <input id="freqEl" type="range" min="50" max="2000" step="10" value="440">
+      </label>
+
+      <label class="slider-card">
+        <span class="slider-top"><span>Amplitude</span><span id="ampVal">5.0 V</span></span>
+        <input id="ampEl" type="range" min="1" max="10" step="0.5" value="5">
+      </label>
+
+      <label class="slider-card">
+        <span class="slider-top"><span>Phase Shift</span><span id="phaseVal">0°</span></span>
+        <input id="phaseEl" type="range" min="0" max="360" step="5" value="0">
+      </label>
+
+      <label class="slider-card">
+        <span class="slider-top"><span>DC Offset</span><span id="offsetVal">0.0 V</span></span>
+        <input id="offsetEl" type="range" min="-5" max="5" step="0.5" value="0">
+      </label>
+
+      <label class="slider-card">
+        <span class="slider-top"><span id="dutyLabel">Duty / Depth</span><span id="dutyVal">50%</span></span>
+        <input id="dutyEl" type="range" min="10" max="90" step="5" value="50">
+      </label>
+
+      <label class="slider-card">
+        <span class="slider-top"><span>Noise</span><span id="noiseVal">0%</span></span>
+        <input id="noiseEl" type="range" min="0" max="50" step="2" value="0">
+      </label>
+
+      <label class="slider-card">
+        <span class="slider-top"><span>Cycles Shown</span><span id="cyclesVal">4</span></span>
+        <input id="cyclesEl" type="range" min="1" max="12" step="1" value="4">
+      </label>
+    </div>
+
+    <section class="explainer">
+      <h2>Signal Explainer</h2>
+      <p id="explainerText">
+        A pure sine wave follows a smooth sinusoidal curve with a single fundamental frequency and zero sharp corners.
+      </p>
+    </section>
+
+  </main>
+
+  <nav class="bottom-bar" aria-label="Primary">
+    <a class="nav-item" href="./index.html" aria-label="Home">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/>
+        <path d="M9 21V12h6v9"/>
+      </svg>
+      <span>Home</span>
+    </a>
+    <a class="nav-item" href="./index.html#waveSearch" aria-label="Search">
+      <svg viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7"/>
+        <path d="M16 16L21 21"/>
+      </svg>
+      <span>Search</span>
+    </a>
+  </nav>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const VALID_TYPES = ["sine", "square", "triangle", "sawtooth", "am", "fm", "noise", "beats"];
+      const params = new URLSearchParams(window.location.search);
+      const rawType = (params.get("type") || "sine").toLowerCase();
+      const waveType = VALID_TYPES.includes(rawType) ? rawType : "sine";
+
+      const TITLES = {
+        sine: "Sine Lab",
+        square: "Square & PWM Lab",
+        triangle: "Triangle Lab",
+        sawtooth: "Sawtooth Lab",
+        am: "AM Modulation Lab",
+        fm: "FM Modulation Lab",
+        noise: "Noise Lab",
+        beats: "Beat Frequency Lab"
+      };
+
+      const EXPLAINERS = {
+        sine: "A smooth single-frequency sine wave alternates symmetrically above and below zero with no sharp edges.",
+        square: "A square or PWM signal switches between high and low states; changing duty cycle alters pulse width and average DC level.",
+        triangle: "A triangle wave rises and falls linearly at a constant rate, producing much weaker upper harmonics than a square wave.",
+        sawtooth: "A sawtooth wave ramps steadily in one direction and resets sharply each cycle, making it ideal for sweeps and synthesis.",
+        am: "Amplitude modulation varies the envelope of a carrier wave according to a slower modulating signal.",
+        fm: "Frequency modulation shifts the instantaneous frequency of a carrier wave above and below its center frequency.",
+        noise: "Random voltage noise adds irregular fluctuations across a signal trace, reducing signal clarity as noise percentage rises.",
+        beats: "Adding two closely spaced frequencies creates periodic constructive and destructive interference known as beating."
+      };
+
+      const canvas = document.getElementById("scope");
+      const ctx = canvas.getContext("2d");
+
+      const runBtn = document.getElementById("runBtn");
+      const sweepBtn = document.getElementById("sweepBtn");
+      const ch2Btn = document.getElementById("ch2Btn");
+      const resetBtn = document.getElementById("resetBtn");
+      const audioBtn = document.getElementById("audioBtn");
+      const saveBtn = document.getElementById("saveBtn");
+
+      const freqEl = document.getElementById("freqEl");
+      const ampEl = document.getElementById("ampEl");
+      const phaseEl = document.getElementById("phaseEl");
+      const offsetEl = document.getElementById("offsetEl");
+      const dutyEl = document.getElementById("dutyEl");
+      const noiseEl = document.getElementById("noiseEl");
+      const cyclesEl = document.getElementById("cyclesEl");
+      const dutyLabel = document.getElementById("dutyLabel");
+
+      document.getElementById("labTitle").textContent = TITLES[waveType];
+      document.getElementById("mType").textContent = waveType.toUpperCase();
+      document.getElementById("explainerText").textContent = EXPLAINERS[waveType];
+
+      if (waveType === "square") dutyLabel.textContent = "Duty Cycle";
+      else if (waveType === "am" || waveType === "fm") dutyLabel.textContent = "Mod Depth";
+      else if (waveType === "beats") dutyLabel.textContent = "Freq Spread";
+
+      function applyModeDefaults() {
+        freqEl.value = "440";
+        ampEl.value = "5";
+        phaseEl.value = "0";
+        offsetEl.value = "0";
+        dutyEl.value = "50";
+        noiseEl.value = waveType === "noise" ? "16" : "0";
+        cyclesEl.value = waveType === "beats" ? "10" : "4";
+        sweepOffset = 0;
+      }
+
+      let running = true;
+      let sweeping = true;
+      let showCh2 = false;
+      let sweepOffset = 0;
+      let soundOn = false;
+      let audioCtx = null, osc = null, beatOsc = null, lfoOsc = null, lfoGain = null, gainNode = null;
+
+      function stopAudioNodes() {
+        [osc, beatOsc, lfoOsc].forEach((node) => {
+          if (node) {
+            try { node.stop(); } catch (_) {}
+            node.disconnect();
+          }
+        });
+        [lfoGain, gainNode].forEach((node) => {
+          if (node) node.disconnect();
+        });
+        osc = null;
+        beatOsc = null;
+        lfoOsc = null;
+        lfoGain = null;
+        gainNode = null;
+      }
+
+      function configureAudioNodes() {
+        if (!soundOn || !audioCtx || !gainNode || !osc) return;
+        const f = Number(freqEl.value);
+        const a = Number(ampEl.value);
+        const depth = Number(dutyEl.value) / 100;
+        const baseGain = Math.min(0.16, (a / 10) * 0.12);
+
+        // Clean secondary nodes before reconfiguring
+        [beatOsc, lfoOsc].forEach((node) => {
+          if (node) {
+            try { node.stop(); } catch (_) {}
+            node.disconnect();
+          }
+        });
+        if (lfoGain) lfoGain.disconnect();
+        beatOsc = null;
+        lfoOsc = null;
+        lfoGain = null;
+
+        osc.type = ["square", "triangle", "sawtooth"].includes(waveType) ? waveType : "sine";
+        osc.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.02);
+        gainNode.gain.setTargetAtTime(baseGain, audioCtx.currentTime, 0.02);
+
+        if (waveType === "am") {
+          lfoOsc = audioCtx.createOscillator();
+          lfoGain = audioCtx.createGain();
+          lfoOsc.type = "sine";
+          lfoOsc.frequency.setValueAtTime(5, audioCtx.currentTime);
+          lfoGain.gain.setValueAtTime(baseGain * depth * 0.7, audioCtx.currentTime);
+          lfoOsc.connect(lfoGain);
+          lfoGain.connect(gainNode.gain);
+          lfoOsc.start();
+        } else if (waveType === "fm") {
+          lfoOsc = audioCtx.createOscillator();
+          lfoGain = audioCtx.createGain();
+          lfoOsc.type = "sine";
+          lfoOsc.frequency.setValueAtTime(6, audioCtx.currentTime);
+          lfoGain.gain.setValueAtTime(f * depth * 0.35, audioCtx.currentTime);
+          lfoOsc.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+          lfoOsc.start();
+        } else if (waveType === "beats") {
+          beatOsc = audioCtx.createOscillator();
+          const beatGain = audioCtx.createGain();
+          beatOsc.type = "sine";
+          beatOsc.frequency.setValueAtTime(f * (1 + depth * 0.05), audioCtx.currentTime);
+          beatGain.gain.setValueAtTime(baseGain * 0.85, audioCtx.currentTime);
+          beatOsc.connect(beatGain);
+          beatGain.connect(audioCtx.destination);
+          beatOsc.start();
+        }
+      }
+
+      function sampleWave(type, tNorm, dutyRatio) {
+        const frac = ((tNorm % 1) + 1) % 1;
+        if (type === "square") return frac < dutyRatio ? 1 : -1;
+        if (type === "triangle") return 1 - 4 * Math.abs(Math.round(frac - 0.25) - (frac - 0.25));
+        if (type === "sawtooth") return 2 * (frac - Math.floor(frac + 0.5));
+        if (type === "am") {
+          const env = 1 - dutyRatio * 0.6 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (tNorm / 4)));
+          return env * Math.sin(2 * Math.PI * tNorm);
+        }
+        if (type === "fm") {
+          return Math.sin(2 * Math.PI * tNorm + dutyRatio * 6 * Math.sin(2 * Math.PI * (tNorm / 4)));
+        }
+        if (type === "beats") {
+          const beatFactor = 1 + dutyRatio * 0.2;
+          return 0.5 * (Math.sin(2 * Math.PI * tNorm) + Math.sin(2 * Math.PI * tNorm * beatFactor));
+        }
+        return Math.sin(2 * Math.PI * tNorm);
+      }
+
+      function updateMetrics() {
+        const f = Number(freqEl.value);
+        const a = Number(ampEl.value);
+        const duty = Number(dutyEl.value);
+        const cyclesShown = Number(cyclesEl.value);
+
+        document.getElementById("freqVal").textContent = `${f} Hz`;
+        document.getElementById("ampVal").textContent = `${a.toFixed(1)} V`;
+        document.getElementById("phaseVal").textContent = `${phaseEl.value}°`;
+        document.getElementById("offsetVal").textContent = `${Number(offsetEl.value).toFixed(1)} V`;
+        document.getElementById("dutyVal").textContent = `${duty}%`;
+        document.getElementById("noiseVal").textContent = `${noiseEl.value}%`;
+        document.getElementById("cyclesVal").textContent = `${cyclesShown}`;
+
+        const periodMs = 1000 / f;
+        const totalWindowMs = periodMs * cyclesShown;
+        const msPerDiv = totalWindowMs / 10;
+        const voltsPerDiv = 15 / 4; // 8 vertical grid lines -> 4 divs above/below center across +/-15V range
+
+        document.getElementById("mPeriod").textContent = `${periodMs.toFixed(2)} ms`;
+        document.getElementById("mVpp").textContent = `${(a * 2).toFixed(1)} V`;
+        document.getElementById("mRms").textContent = `${(a / Math.SQRT2).toFixed(2)} V`;
+        document.getElementById("mScale").textContent = `${voltsPerDiv.toFixed(1)}V / ${msPerDiv.toFixed(2)}ms`;
+
+        if (waveType === "beats") {
+          const beatHz = Math.round(f * (duty / 100) * 0.2);
+          document.getElementById("mExtra").textContent = `Beat ~${beatHz} Hz`;
+        } else if (waveType === "square") {
+          document.getElementById("mExtra").textContent = `Duty ${duty}%`;
+        } else {
+          document.getElementById("mExtra").textContent = `Phase ${phaseEl.value}°`;
+        }
+
+        configureAudioNodes();
+      }
+
+      function drawScope() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const midY = h / 2;
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 1;
+        for (let c = 1; c < 10; c++) {
+          const x = (w / 10) * c;
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let r = 1; r < 8; r++) {
+          const y = (h / 8) * r;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, midY);
+        ctx.lineTo(w, midY);
+        ctx.stroke();
+
+        const a = Number(ampEl.value);
+        const phCycles = Number(phaseEl.value) / 360;
+        const off = Number(offsetEl.value);
+        const dutyRatio = Number(dutyEl.value) / 100;
+        const noiseRatio = Number(noiseEl.value) / 100;
+        const cyclesShown = Number(cyclesEl.value);
+        const scaleY = (h * 0.42) / 15;
+
+        if (showCh2) {
+          ctx.strokeStyle = "#d97706";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let px = 0; px <= w; px++) {
+            const tNorm = (px / w) * cyclesShown + sweepOffset;
+            const v2 = (a * 0.7) * Math.sin(2 * Math.PI * tNorm);
+            const py2 = midY - v2 * scaleY;
+            px === 0 ? ctx.moveTo(px, py2) : ctx.lineTo(px, py2);
+          }
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = "#2563eb";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let px = 0; px <= w; px++) {
+          const tNorm = (px / w) * cyclesShown + phCycles + sweepOffset;
+          const jitter = noiseRa
